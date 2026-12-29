@@ -111,7 +111,7 @@ label.row{cursor:pointer;gap:12px}label.row input{width:24px;height:24px;flex:no
 :root{--bar:calc(66px + env(safe-area-inset-bottom));--tono:color-mix(in srgb,var(--acc) 17%,var(--bg))}
 html{background:var(--band)}body{background:var(--bg);min-height:100dvh}
 header{position:sticky;top:0;z-index:3;padding:max(24px,env(safe-area-inset-top)) 0 12px}
-header h1{font-size:25px}#sub{margin:2px 0 0;color:var(--soft);font-size:15px}
+.tt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}header h1{font-size:25px}#n-s{flex:none;min-height:40px;padding:0 12px;font-size:15px;background:var(--bg)}#sub{margin:2px 0 0;color:var(--soft);font-size:15px}
 #tabs{margin-top:10px;gap:8px}#tabs button{flex:1;min-height:44px;border:1px solid var(--soft);border-radius:22px;background:var(--bg);color:var(--ink);font-weight:500}
 #tabs button[aria-current=page],.pick button[aria-pressed=true],.ch.on,.to .ch.on{background:var(--tono);border-color:var(--acc);color:var(--acc);font-weight:700}
 #bar{position:fixed;z-index:4;inset:auto 0 0;margin:0;gap:4px;padding:5px 8px calc(5px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);justify-content:center}
@@ -121,7 +121,7 @@ main{padding-bottom:calc(var(--bar) + 90px)}
 h2,h3{color:var(--ink)}h2{top:var(--cab,0px);font-size:19px}.sup h2{font-size:19px}
 .line,.ch,.to .ch{color:var(--acc);border-color:var(--soft)}.pen{color:var(--acc)}.qty{border-color:var(--soft)}
 .lh .ch{color:var(--acc)}#undo{color:inherit}
-#toast{bottom:calc(var(--bar) + 78px)}body.sup #toast{bottom:calc(14px + env(safe-area-inset-bottom))}body.sup main{padding-bottom:110px}
+#toast{bottom:calc(var(--bar) + 10px)}body:has(.fijo) #toast{bottom:calc(var(--bar) + 78px)}body.sup #toast{bottom:calc(14px + env(safe-area-inset-bottom))}body.sup main{padding-bottom:110px}
 #net{color:var(--soft);font-size:15px;margin:0 0 12px}
 #llave{padding:26px 0}#llave p{font-size:18px;margin:0 0 14px}#llave .go{width:100%;margin-top:12px}
 .ph{flex:none;width:44px;height:44px;padding:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
@@ -134,7 +134,7 @@ h2,h3{color:var(--ink)}h2{top:var(--cab,0px);font-size:19px}.sup h2{font-size:19
 </head>
 <body>
 <header><div class="in">
-<h1 id="title">Lista de compras</h1><p id="sub" hidden></p>
+<div class="tt"><h1 id="title">Lista de compras</h1><button class="line" id="n-s" hidden>Modo súper</button></div><p id="sub" hidden></p>
 <nav id="tabs" aria-label="Listas de compras"></nav>
 </div></header>
 <main class="in">
@@ -315,6 +315,7 @@ try{sup=Date.now()-(+localStorage.sup4||0)<144e5}catch{}
 async function prender(){if(!sup||luz||document.hidden||!navigator.wakeLock)return;try{const l=await navigator.wakeLock.request('screen');if(!sup)return l.release();luz=l;l.addEventListener('release',()=>{if(luz===l)luz=null})}catch{}}
 function modoSuper(v){sup=v;try{v?localStorage.sup4=Date.now():localStorage.removeItem('sup4')}catch{}if(v)prender();else{luz?.release().catch(()=>{});luz=null}}
 addEventListener('visibilitychange',prender);
+$('n-s').onclick=()=>{commit();ed=null;limpiar='';last='';grande='';modoSuper(true);must=true;draw();scrollTo(0,0)};
 function vSuper(){const n=ids().filter(i=>need(i)),b=ids().filter(bought);
   const fila=i=>{const p=P(i),m=M(i),k='s-'+i;return`<li><div class="srow"><button class="sbuy" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name+(m.qty?', '+m.qty:''))}"><i></i><span>${esc(p.name)}${sub(p,m.note).filter(Boolean).map(t=>`<small>${esc(t)}</small>`).join('')}</span>${m.qty?`<b>${esc(m.qty)}</b>`:''}</button>${mini(k,p)}</div>${grande===k&&F.get(p.foto)?`<button class="big" data-foto="${esc(k)}" aria-label="Achicar foto"><img src="${F.get(p.foto)}" alt="${esc('Foto de '+p.name)}"></button>`:''}</li>`};
   const sin=n.filter(i=>!secOf(i));
@@ -392,8 +393,7 @@ function vCasa(){const h=S.places.get(tab),n=ids().filter(i=>need(i)),b=ids().fi
   +(b.length?`<details class="blk" id="x-done"${seen.has('x-done')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')
   +(h.kind==='activo'?`<details class="blk" id="x-esp"${seen.has('x-esp')?'':' open'}><summary>Especiales de ${esc(h.name)}</summary>${vEsp(tab)}</details>`:'')
   +(n.length?'<div class="acts end"><button class="line" data-act="copy">Copiar para Notas</button><button class="line" data-act="all">Ya compré todo</button></div>':'')
-  +(n.length||b.length?`<div class="wipe" id="wipe">${limpiar===tab?`<p role="alert"><b>Se va a eliminar todo el contenido de la lista de ${esc(h.name)}</b>, lo pendiente y lo comprado. No se puede revertir.</p><button class="go si" id="wipe-si" data-act="wipesi">Sí, eliminar todo</button><button class="line" id="wipe-no" data-act="wipeno">Cancelar</button>`:`<button class="line no" id="wipe-b" data-act="wipe">Limpiar la lista de ${esc(h.name)}</button>`}</div>`:'')
-  +(n.length&&!ed&&limpiar!==tab?'<div class="fijo"><button class="go" id="n-s" data-act="super">Empezar la compra</button></div>':'')}
+  +(n.length||b.length?`<div class="wipe" id="wipe">${limpiar===tab?`<p role="alert"><b>Se va a eliminar todo el contenido de la lista de ${esc(h.name)}</b>, lo pendiente y lo comprado. No se puede revertir.</p><button class="go si" id="wipe-si" data-act="wipesi">Sí, eliminar todo</button><button class="line" id="wipe-no" data-act="wipeno">Cancelar</button>`:`<button class="line no" id="wipe-b" data-act="wipe">Limpiar la lista de ${esc(h.name)}</button>`}</div>`:'')}
 // En Productos, el campo de arriba busca por nombre, marca o detalle, y ofrece agregar lo que no está.
 const buscado=()=>tab==='basicos'?$('new').value.trim():'';
 const hallar=q=>{const w=fold(q).split(/\s+/).filter(Boolean);return ids().filter(i=>{const p=P(i),t=fold(p.name+' '+p.desc);return p.basic&&w.every(x=>t.includes(x))})};
@@ -434,7 +434,7 @@ function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
   const H=homes();if(!H.length)return note('Todavía no hay casas cargadas.');
   if(!OTRAS.some(o=>o[0]===tab)&&!H.some(h=>h.id===tab))tab=H[0].id;
   const f=document.activeElement?.id;
-  const casa=S.places.has(tab);if(casa)lugar=tab;if(!H.some(h=>h.id===lugar))lugar=H[0].id;$('tabs').hidden=!casa;$('bar').hidden=false;if(!casa)pl=null;if(!casa&&sup)modoSuper(false);document.body.classList.toggle('sup',sup);$('add').hidden=!casa&&tab!=='basicos'||!!pl;$('extra').hidden=!casa||!!pl;$('view').className=tab==='basicos'&&H.length>2?'tres':'';
+  const casa=S.places.has(tab);if(casa)lugar=tab;if(!H.some(h=>h.id===lugar))lugar=H[0].id;$('tabs').hidden=!casa;$('n-s').hidden=!casa||!!pl||!ids().some(i=>need(i));$('n-ok').className=ed||limpiar?'line':'go';$('bar').hidden=false;if(!casa)pl=null;if(!casa&&sup)modoSuper(false);document.body.classList.toggle('sup',sup);$('add').hidden=!casa&&tab!=='basicos'||!!pl;$('extra').hidden=!casa||!!pl;$('view').className=tab==='basicos'&&H.length>2?'tres':'';
   const bot=(id,name,n)=>`<button id="t-${esc(id)}" data-tab="${esc(id)}"${id===tab?' aria-current="page" aria-pressed="true"':''}>${esc(name)}${n?` <b>${n}</b>`:''}</button>`;
   set($('tabs'),H.map(h=>bot(h.id,h.name,ids().filter(i=>need(i,h.id)).length)).join(''));
   set($('bar'),[['comprar','Comprar'],...OTRAS].map(([id,n])=>`<button id="t-${id}" data-tab="${id==='comprar'?esc(lugar):id}"${(casa?'comprar':tab)===id?' aria-current="page"':''}>${ICO[id]}${n}</button>`).join(''));
@@ -481,7 +481,6 @@ $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit
   if(act==='ok')return shut();
   commit();
   if(d.sec!==undefined){const p=P(i);last=i;return save([['items/'+i,{...p,sec:d.sec}]],`${p.name}: ${SECS.find(s=>s[0]===d.sec)[1]}`)}
-  if(act==='super'){last='';grande='';modoSuper(true);draw();return scrollTo(0,0)}
   if(act==='salir'){modoSuper(false);grande='';scrollTo(0,0);return draw()}
   // Al marcar, la fila siguiente sube bajo el dedo: se ignora un segundo toque inmediato.
   if(d.buy&&sup){if(Date.now()-toque<450)return;toque=Date.now()}
@@ -523,7 +522,7 @@ $('c-ok').onclick=()=>$('copy').close();
 
 const note=t=>{$('msg').textContent=t;$('msg').hidden=!t};
 const net=t=>{$('net').textContent=t;$('net').hidden=!t};
-function lock(t){note(t||'');net('');loaded=false;sup=false;document.body.classList.remove('sup');$('add').hidden=$('extra').hidden=true;$('view').innerHTML='';$('tabs').hidden=$('bar').hidden=$('sub').hidden=true;$('title').textContent='Lista de compras';$('llave').hidden=false}
+function lock(t){note(t||'');net('');loaded=false;sup=false;document.body.classList.remove('sup');$('add').hidden=$('extra').hidden=true;$('view').innerHTML='';$('n-s').hidden=$('tabs').hidden=$('bar').hidden=$('sub').hidden=true;$('title').textContent='Lista de compras';$('llave').hidden=false}
 $('llave').onsubmit=e=>{e.preventDefault();const k=$('k-in').value.trim().replace(/^.*#k=/,'');if(k){location.hash='k='+encodeURIComponent(k);location.reload()}};
 addEventListener('hashchange',()=>location.reload());
 if(!CLAVE)lock();else{
