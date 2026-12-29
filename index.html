@@ -102,6 +102,10 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 #toast{bottom:calc(14px + env(safe-area-inset-bottom))}
 #net{color:var(--soft);font-size:15px;margin:0 0 12px}
 #llave{padding:26px 0}#llave p{font-size:18px;margin:0 0 14px}#llave .go{width:100%;margin-top:12px}
+.ph{flex:none;width:44px;height:44px;padding:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.ph img{display:block;width:100%;height:100%;object-fit:cover;background:#fff}
+.big{display:block;width:100%;padding:0 0 12px}.big img{display:block;width:100%;max-height:60vh;object-fit:contain;background:#fff;border-radius:8px}
+.fo{display:flex;flex-wrap:wrap;gap:8px}.fo button{flex:1 1 140px}
 </style>
 </head>
 <body>
@@ -115,6 +119,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 <p id="msg" role="status">Cargando la lista…</p>
 <p id="net" role="status" hidden></p>
 <form id="llave" hidden><p>Esta lista es privada. Abrí el link completo que te compartieron o pegá la clave.</p><input id="k-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave" placeholder="Clave"><button class="go">Entrar</button></form>
+<input type="file" id="file" accept="image/*" hidden>
 <form id="add" hidden><input id="new" autocomplete="off" enterkeyhint="done" aria-label="Agregar productos" placeholder="Agregar"><button class="go">Agregar</button></form>
 <div id="view"></div>
 </main>
@@ -157,9 +162,23 @@ const inSec=(x,s)=>x.filter(i=>secOf(i)===s).sort((a,b)=>P(a).name.localeCompare
 // La clave viene en el link; queda guardada en el teléfono por si el ícono de inicio abre la página sin ella.
 const vieja=()=>{try{return localStorage.getItem('clave')||''}catch{return ''}};
 const CLAVE=new URLSearchParams(location.hash.slice(1)).get('k')||vieja(),MEM='compras:'+CLAVE.slice(0,8);
-let docs={},cola=[],huella='',busy=false,fails=0,timer=0;
-const mem=()=>{try{localStorage.setItem(MEM,JSON.stringify({docs,cola,huella}))}catch{}};
-const local=([path,d])=>{const [c,id]=path.split('/');d?S[c].set(id,d):S[c].delete(id)};
+let docs={},cola=[],huella='',ver=0,busy=false,fails=0,timer=0;
+// Fotos: el producto guarda solo el id. La imagen achicada se pide una vez, queda en el teléfono y no se vuelve a bajar.
+const F=new Map,GUARDADAS='fotos',dir=id=>new URL('foto-'+id,location.origin+location.pathname).href;
+const url=data=>{try{const b=atob(data.split(',')[1]);return URL.createObjectURL(new Blob([Uint8Array.from(b,c=>c.charCodeAt(0))],{type:'image/jpeg'}))}catch{return ''}};
+const guardar=(id,data)=>{if(self.caches)caches.open(GUARDADAS).then(c=>c.put(dir(id),new Response(data))).catch(()=>{})};
+let bajando=false;
+async function fotos(){
+  if(bajando)return;bajando=true;
+  try{
+    let falta=[...new Set([...S.items.values(),...S.wishes.values()].filter(d=>d.foto&&!d.gone&&!F.has(d.foto)).map(d=>d.foto))];if(!falta.length)return;
+    if(self.caches)try{const c=await caches.open(GUARDADAS);for(const id of falta){const r=await c.match(dir(id));if(r)F.set(id,url(await r.text()))}}catch{}
+    draw();falta=falta.filter(id=>!F.has(id));
+    while(falta.length){const l=falta.splice(0,8),x=await(await fetch(API,{method:'POST',body:JSON.stringify({k:CLAVE,fotos:l})})).json();if(!x.fotos)return;
+      for(const id of l){const d=x.fotos[id];F.set(id,d?url(d):'');if(d)guardar(id,d)}draw()}
+  }catch{}finally{bajando=false}}
+const mem=()=>{try{localStorage.setItem(MEM,JSON.stringify({docs,cola,huella,ver}))}catch{}};
+const local=([path,d])=>{const [c,id]=path.split('/');if(c==='fotos')return d&&!F.has(id)&&F.set(id,url(d.data));d?S[c].set(id,d):S[c].delete(id)};
 const now=path=>{const [c,id]=path.split('/'),d=S[c].get(id);return d?{...d}:null};
 function load(){for(const c in S)S[c].clear();for(const c in docs)if(S[c])for(const id in docs[c])S[c].set(id,docs[c][id]);cola.forEach(local);
   for(const {place,pid,title,at,until,name,sec,ref} of S.menu.values()){let m=S.menus.get(place);if(!m)S.menus.set(place,m={title,at,until,items:{}});m.items[pid]={name,sec,ref}}
@@ -174,8 +193,8 @@ async function sync(){
     if(x.error||!x.h)throw Error(x.error);
     fails=0;cola=cola.slice(lote.length);try{localStorage.setItem('clave',CLAVE)}catch{}
     // Una respuesta sin datos quiere decir que nada cambió desde la última vez.
-    if(x.datos){docs=x.datos;huella=x.h;load();draw()}
-    mem();note('');net('');
+    const v=ver;ver=x.v||1;if(x.datos){docs=x.datos;huella=x.h;load()}if(x.datos||v!==ver)draw();
+    mem();fotos();note('');net('');
   }catch{fails++;if(!loaded)note('No puedo conectar con la lista. Revisá internet; sigo intentando.');else if(cola.length||fails>2)net(cola.length?'Sin conexión. Los cambios quedan en este teléfono y se guardan cuando vuelva.':'Sin conexión. Puede faltar algún cambio reciente.')}
   finally{busy=false;next(cola.length&&!fails?0:fails?Math.min(3000*2**fails,60000):8000)}}
 const next=ms=>{clearTimeout(timer);timer=setTimeout(()=>document.hidden&&!cola.length?0:sync(),ms)};
@@ -183,9 +202,27 @@ const wake=()=>{if(!document.hidden){fails=0;sync()}};
 addEventListener('visibilitychange',wake);addEventListener('online',wake);addEventListener('pageshow',wake);
 async function save(ops,text){
   if(!ready()||!ops.length)return false;
-  const back=ops.map(([p])=>[p,now(p)]);
+  const back=ops.filter(([p])=>!p.startsWith('fotos/')).map(([p])=>[p,now(p)]);
   ops.forEach(local);cola.push(...ops);mem();draw();if(text)toast(text,back);
   next(150);return true}
+// Achica la imagen hasta que entre en una celda de la planilla.
+async function achicar(b){const im=new Image,u=URL.createObjectURL(b);
+  try{im.src=u;await im.decode();const c=document.createElement('canvas'),x=c.getContext('2d');
+    for(const lado of [720,600,480,360,240])for(const q of [.8,.65,.5]){const k=Math.min(1,lado/Math.max(im.naturalWidth,im.naturalHeight));
+      c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+      const d=c.toDataURL('image/jpeg',q);if(d.length<48000)return d}
+    throw Error('grande')}finally{URL.revokeObjectURL(u)}}
+let para=null;
+const dueno=({t,i})=>t==='w'?['wishes/'+i,S.wishes.get(i)]:['items/'+i,raw(i)];
+async function poner(de,b){if(!de||!b)return;let data;
+  try{data=await achicar(b)}catch{return toast('No pude leer esa imagen. Probá con otra.')}
+  const [path,o]=dueno(de),id=rnd()+rnd();if(!o)return;guardar(id,data);must=true;save([['fotos/'+id,{data}],[path,{...o,foto:id}]],'Foto guardada: '+o.name)}
+async function pegar(de){let x;
+  try{x=await navigator.clipboard.read()}catch{return toast('No pude pegar. Guardá la imagen en Fotos y tocá "Sacar o elegir foto".')}
+  for(const c of x){const t=c.types.find(t=>t.startsWith('image/'));if(t)return poner(de,await c.getType(t))}
+  toast('No hay una imagen copiada. Mantené apretada la foto en la web y elegí Copiar.')}
+$('file').onchange=e=>{const b=e.target.files[0];e.target.value='';poner(para,b)};
+addEventListener('paste',e=>{const b=[...e.clipboardData?.files||[]].find(f=>f.type.startsWith('image/'));if(b&&ver>1&&/^[bcw]$/.test(ed?.t)){e.preventDefault();poner({...ed},b)}});
 function toast(t,back){undoOps=back||null;$('undo').hidden=!back;$('toast').firstElementChild.textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7000)}
 $('undo').onclick=()=>{const o=undoOps;$('toast').hidden=true;if(o){must=true;save(o)}};
 // Un producto que solo viene del menú se guarda al usarlo, para que siga cuando el menú cambie.
@@ -215,14 +252,17 @@ const pen='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-wid
 const isEd=(t,i)=>ed?.t===t&&ed.i===i;
 const pencil=(t,i,n)=>`<button class="pen" id="e-${t}-${esc(i)}" data-ed="${t}" data-i="${esc(i)}" aria-expanded="${isEd(t,i)}" aria-label="${esc('Editar '+n)}">${pen}</button>`;
 const nm=(t,i,n,subs)=>`<button class="nm" id="n-${t}-${esc(i)}" data-ed="${t}" data-i="${esc(i)}" aria-expanded="${isEd(t,i)}">${esc(n)}${subs.filter(Boolean).map(s=>`<small>${esc(s)}</small>`).join('')}</button>`;
-const li=(on,inner,form)=>`<li${on?' class="op"':''}><div class="row">${inner}</div>${on?`<div class="edit" id="edit">${form()}<button class="go" data-act="ok">Listo</button></div>`:''}</li>`;
+let grande='';
+const mini=(k,o)=>F.get(o.foto)?`<button class="ph" id="h-${k}" data-foto="${esc(k)}" aria-expanded="${grande===k}" aria-label="${esc('Ver foto de '+o.name)}"><img src="${F.get(o.foto)}" alt=""></button>`:'';
+const foto=o=>ver<2?'':`<div class="fo"><button class="line" data-act="fsacar">${o.foto?'Cambiar foto':'Sacar o elegir foto'}</button><button class="line" data-act="fpegar">Pegar foto</button>${o.foto?'<button class="line" data-act="fquitar">Quitar foto</button>':''}</div>`;
+const li=(on,inner,form,k,o)=>`<li${on?' class="op"':''}><div class="row">${inner}</div>${k&&grande===k&&F.get(o.foto)?`<button class="big" data-foto="${esc(k)}" aria-label="Achicar foto"><img src="${F.get(o.foto)}" alt="${esc('Foto de '+o.name)}"></button>`:''}${on?`<div class="edit" id="edit">${form()}<button class="go" data-act="ok">Listo</button></div>`:''}</li>`;
 const fld=(id,l,v,ph='',max=140)=>`<label>${l}<input id="${id}" maxlength="${max}" autocomplete="off" placeholder="${esc(ph)}" value="${esc(v)}"></label>`;
 const secSel=i=>`<label>Sección<select id="f-sec">${secOf(i)?'':'<option value="">Elegir</option>'}${SECS.map(([v,l])=>`<option value="${v}"${v===secOf(i)?' selected':''}>${l}</option>`).join('')}</select></label>`;
 const qf=(k,i,v,n,ph='Cant.')=>`<input class="qty" id="q-${k}-${esc(i)}" data-qty="${k}" data-i="${esc(i)}" maxlength="40" autocomplete="off" placeholder="${esc(ph)}" value="${esc(v)}" aria-label="${esc('Cantidad de '+n)}">`;
 const R={
- b:i=>{const p=P(i);return li(isEd('b',i),nm('b',i,p.name,[p.desc])+pencil('b',i,p.name)+`<span class="to">${homes().map(h=>`<button class="ch${need(i,h.id)?' on':''}" id="b-${h.id}-${esc(i)}" data-out="${h.id}" data-i="${esc(i)}" aria-pressed="${need(i,h.id)}" aria-label="${esc((need(i,h.id)?'Sacar de ':'Agregar a ')+h.name+': '+p.name)}">${need(i,h.id)?'✓ ':'+'}${esc(h.name)}</button>`).join('')}</span>`,()=>fld('f-desc','Marca y detalle',p.desc,'Marca, tipo, tamaño')+fld('f-name','Nombre',p.name,'',80)+secSel(i)+'<button class="line" data-act="gone">Eliminar de Básicos</button>')},
- c:i=>{const p=P(i),m=M(i);return li(isEd('c',i),`<button class="tick" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name)}">${tick}</button>`+nm('c',i,p.name,[p.desc,m.note])+pencil('c',i,p.name)+qf('m',i,m.qty,p.name),()=>fld('f-note','Comentario para esta compra',m.note||'','Por ejemplo, para el sábado')+fld('f-desc','Marca y detalle',p.desc,'Queda guardado para siempre')+secSel(i)+`<label class="ck"><input type="checkbox" id="f-basic"${p.basic?' checked':''}>Está en Básicos</label><button class="line" data-act="off">Sacar de Comprar</button>`)},
- w:i=>{const w=S.wishes.get(i);return li(isEd('w',i),`<button class="tick" id="k-${esc(i)}" data-done="${esc(i)}" aria-pressed="${!!w.done}" aria-label="${esc('Listo: '+w.name)}">${tick}</button>`+nm('w',i,w.name,[w.note])+pencil('w',i,w.name)+qf('w',i,w.qty,w.name),()=>fld('f-note','Comentario',w.note||'','Marca, tamaño, para quién')+fld('f-name','Nombre',w.name,'',80)+'<button class="line" data-act="wdel">Eliminar</button>').replace('<li',w.done?'<li data-d':'<li')}
+ b:i=>{const p=P(i);return li(isEd('b',i),mini('b-'+i,p)+nm('b',i,p.name,[p.desc])+pencil('b',i,p.name)+`<span class="to">${homes().map(h=>`<button class="ch${need(i,h.id)?' on':''}" id="b-${h.id}-${esc(i)}" data-out="${h.id}" data-i="${esc(i)}" aria-pressed="${need(i,h.id)}" aria-label="${esc((need(i,h.id)?'Sacar de ':'Agregar a ')+h.name+': '+p.name)}">${need(i,h.id)?'✓ ':'+'}${esc(h.name)}</button>`).join('')}</span>`,()=>fld('f-desc','Marca y detalle',p.desc,'Marca, tipo, tamaño')+fld('f-name','Nombre',p.name,'',80)+secSel(i)+foto(p)+'<button class="line" data-act="gone">Eliminar de Básicos</button>','b-'+i,p)},
+ c:i=>{const p=P(i),m=M(i);return li(isEd('c',i),`<button class="tick" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name)}">${tick}</button>`+mini('c-'+i,p)+nm('c',i,p.name,[p.desc,m.note])+pencil('c',i,p.name)+qf('m',i,m.qty,p.name),()=>fld('f-note','Comentario para esta compra',m.note||'','Por ejemplo, para el sábado')+fld('f-desc','Marca y detalle',p.desc,'Queda guardado para siempre')+secSel(i)+foto(p)+`<label class="ck"><input type="checkbox" id="f-basic"${p.basic?' checked':''}>Está en Básicos</label><button class="line" data-act="off">Sacar de Comprar</button>`,'c-'+i,p)},
+ w:i=>{const w=S.wishes.get(i);return li(isEd('w',i),`<button class="tick" id="k-${esc(i)}" data-done="${esc(i)}" aria-pressed="${!!w.done}" aria-label="${esc('Listo: '+w.name)}">${tick}</button>`+mini('w-'+i,w)+nm('w',i,w.name,[w.note])+pencil('w',i,w.name)+qf('w',i,w.qty,w.name),()=>fld('f-note','Comentario',w.note||'','Marca, tamaño, para quién')+fld('f-name','Nombre',w.name,'',80)+foto(w)+'<button class="line" data-act="wdel">Eliminar</button>','w-'+i,w).replace('<li',w.done?'<li data-d':'<li')}
 };
 const ask=x=>x.filter(i=>!secOf(i)).map(i=>`<div class="ask"><p>¿En qué sección va <b>${esc(P(i).name)}</b>?</p><div class="chips">${SECS.map(([s,l])=>`<button class="ch" id="a-${s}-${esc(i)}" data-sec="${s}" data-i="${esc(i)}">${l}</button>`).join('')}</div></div>`).join('');
 const secs=(x,row)=>SECS.map(([s,l])=>{const y=inSec(x,s);return y.length?`<h2>${l}</h2><ul>${y.map(row).join('')}</ul>`:''}).join('');
@@ -295,7 +335,11 @@ $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit
   if(d.back)return save([['marks/'+mid(d.back),{...M(d.back),st:'need',buy:false,at:Date.now()}]]);
   if(d.done){const w=S.wishes.get(d.done);return save([['wishes/'+d.done,{...w,done:!w.done}]])}
   if(d.out){const h=S.places.get(d.out).name;return need(i,d.out)?save([['marks/'+mid(i,d.out),null]],`${P(i).name}: sacado de ${h}`):save(add(i,d.out),`${P(i).name}: agregado a ${h}`)}
+  if(d.foto){grande=grande===d.foto?'':d.foto;return draw()}
   const c=ed?.i;
+  if(act==='fsacar'){para={...ed};$('file').click();return}
+  if(act==='fpegar')return pegar({...ed});
+  if(act==='fquitar'){const [path,o]=dueno(ed);return save([[path,{...o,foto:''}]],'Foto quitada: '+o.name)}
   if(act==='menu'){const x=toAdd();return save(x.flatMap(i=>add(i,tab)),`${x.length} productos agregados`)}
   if(act==='all'){ed=null;last='';const x=ids().filter(i=>need(i));return save(x.map(buy),`${x.length} comprados`)}
   if(act==='off'){ed=null;last='';return save([['marks/'+mid(c),null]],P(c).name+': sacado de Comprar')}
@@ -318,7 +362,7 @@ $('llave').onsubmit=e=>{e.preventDefault();const k=$('k-in').value.trim().replac
 addEventListener('hashchange',()=>location.reload());
 if(!CLAVE)lock();else{
   if(!location.hash)history.replaceState(null,'','#k='+encodeURIComponent(CLAVE));
-  try{const m=JSON.parse(localStorage.getItem(MEM));if(m){({docs,cola,huella}=m);load();if(loaded){note('');draw()}}}catch{}
+  try{const m=JSON.parse(localStorage.getItem(MEM));if(m){({docs,cola,huella,ver=0}=m);load();if(loaded){note('');draw()}}}catch{}
   sync()}
 }
 </script>
