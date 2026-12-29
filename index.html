@@ -93,6 +93,7 @@ header .tt{display:flex;align-items:center;justify-content:space-between;gap:10p
 #mas{display:flex;flex:none;gap:6px}#mas button{font-size:15px;font-weight:500;padding:0 10px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--acc)}
 #mas button[aria-pressed=true],#todo button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
 #todo{margin:14px 0}#todo button{display:block;width:100%;text-align:start;padding:8px 14px;border:1px solid var(--line);background:var(--bg)}#todo small{display:block;font-size:14px;font-weight:400;color:var(--soft)}#todo [aria-pressed=true] small{color:inherit}
+#n-x{flex:none;min-height:50px}.sumar{width:100%;margin-top:14px;min-height:50px;overflow-wrap:anywhere}
 .tres .row{flex-wrap:wrap}.tres .to{flex:1 0 100%;padding-bottom:10px}.tres .to .ch{flex:1}
 .pick.van{margin:12px 0 0}
 label.row{cursor:pointer;gap:12px}label.row input{width:24px;height:24px;flex:none;accent-color:var(--acc)}
@@ -125,7 +126,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 <p id="net" role="status" hidden></p>
 <form id="llave" hidden><p>Esta lista es privada. Abrí el link completo que te compartieron o pegá la clave.</p><input id="k-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave" placeholder="Clave"><button class="go">Entrar</button></form>
 <input type="file" id="file" accept="image/*" hidden>
-<form id="add" hidden><input id="new" autocomplete="off" enterkeyhint="done" aria-label="Agregar productos" placeholder="Agregar"><button class="go">Agregar</button></form>
+<form id="add" hidden><input id="new" autocomplete="off" enterkeyhint="done" aria-label="Agregar productos" placeholder="Agregar"><button class="go" id="n-ok">Agregar</button><button type="button" class="line" id="n-x" hidden>Borrar</button></form>
 <div id="view"></div>
 </main>
 <dialog id="copy" aria-labelledby="c-title"><h2 id="c-title">Copiá este texto</h2><textarea id="c-text" readonly></textarea><div class="acts"><button class="go" id="c-ok">Listo</button></div></dialog>
@@ -249,7 +250,10 @@ function parse(t){const out=[];for(let s of t.split(/,(?!\d)|[\n;]/)){s=s.trim()
   else out.push({qty:'',name:s})}
   return out.map(o=>({qty:o.qty,name:(o.name[0].toUpperCase()+o.name.slice(1)).slice(0,80)}))}
 const find=n=>{const k=key(n);let g;for(const i of pids())if(raw(i)&&(!sp(i)||donde(i)===tab)&&key(raw(i).name)===k){if(P(i))return i;g=i}return g};
-$('add').onsubmit=async e=>{e.preventDefault();const txt=$('new').value,l=parse(txt),bas=tab==='basicos';if(!l.length||!ready())return;commit();
+let sumar=false;
+$('new').oninput=()=>{if(tab==='basicos')draw()};
+$('n-x').onclick=()=>{$('new').value='';$('new').focus();draw()};
+$('add').onsubmit=async e=>{e.preventDefault();const si=sumar;sumar=false;if(tab==='basicos'&&!si&&hallar($('new').value).length)return $('new').blur();const txt=$('new').value,l=parse(txt),bas=tab==='basicos';if(!l.length||!ready())return;commit();
   const ops=new Map;let id,p;for(const {name,qty} of l){id=find(name);p=id&&raw(id);
     if(!id){const k=key(name).slice(0,80);id=k&&!raw(k)?k:(k||'p')+'-'+rnd();p={name,sec:guess(name),desc:'',basic:bas};ops.set('items/'+id,p)}
     else if(p.gone||bas&&!p.basic){p={...p,gone:false,basic:bas||(!p.gone&&p.basic)};ops.set('items/'+id,p)}
@@ -288,7 +292,11 @@ function vCasa(){const h=S.places.get(tab),n=ids().filter(i=>need(i)),b=ids().fi
   +(h.kind==='activo'?`<details class="blk" id="x-esp"${seen.has('x-esp')?'':' open'}><summary>Especiales de ${esc(h.name)}</summary>${vEsp(tab)}</details>`:'')
   +(n.length?'<div class="acts end"><button class="line" data-act="copy">Copiar para Notas</button><button class="line" data-act="all">Ya compré todo</button></div>':'')
   +(n.length||b.length?`<div class="wipe" id="wipe">${limpiar===tab?`<p role="alert"><b>Se va a eliminar todo el contenido de la lista de ${esc(h.name)}</b>, lo pendiente y lo comprado. No se puede revertir.</p><button class="go si" id="wipe-si" data-act="wipesi">Sí, eliminar todo</button><button class="line" id="wipe-no" data-act="wipeno">Cancelar</button>`:`<button class="line no" id="wipe-b" data-act="wipe">Limpiar la lista de ${esc(h.name)}</button>`}</div>`:'')}
-function vBas(){const x=ids().filter(i=>P(i).basic);
+// En Productos, el campo de arriba busca por nombre, marca o detalle, y ofrece agregar lo que no está.
+const buscado=()=>tab==='basicos'?$('new').value.trim():'';
+const hallar=q=>{const w=fold(q).split(/\s+/).filter(Boolean);return ids().filter(i=>{const p=P(i),t=fold(p.name+' '+p.desc);return p.basic&&w.every(x=>t.includes(x))})};
+function vBas(){const q=buscado(),x=hallar(q);
+  if(q){const igual=x.some(i=>key(P(i).name)===key(q));return(x.length?'':`<p class="empty">No hay ningún producto con “${esc(q)}”.</p>`)+secs(x,R.b)+(igual?'':`<button class="line sumar" data-act="sumar">Agregar “${esc(q)}” a Productos</button>`)}
   return ask(x)+top(x,R.b)+`<p class="tip">Cuando algo se acaba, tocá el lugar donde falta. El lápiz es para poner la marca.</p>`+secs(x.filter(i=>i!==last),R.b)}
 const campo=(id,data,ph,b,max)=>`<form class="in2${data==='nuevo'?' new':''}" data-f="${esc(data)}"><input id="${id}" data-draft maxlength="${max}" autocomplete="off" enterkeyhint="done" aria-label="${esc(ph)}" placeholder="${esc(ph)}" value="${esc(draft[id])}"><button class="line">${b}</button></form>`;
 const vEsp=t=>`<p class="tip">Lo que solo compran ahí. Queda guardado para el próximo viaje.</p><ul>${espDe(t).map(R.e).join('')}</ul>`+campo('w-'+t,t,'Nuevo especial de '+S.places.get(t).name,'Guardar',200);
@@ -324,7 +332,7 @@ function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
   const casa=S.places.has(tab);$('tabs').hidden=$('mas').hidden=$('todo').hidden=false;$('add').hidden=!casa&&tab!=='basicos';$('view').className=tab==='basicos'&&H.length>2?'tres':'';
   const bot=(id,name,n)=>`<button id="t-${esc(id)}" data-tab="${esc(id)}"${id===tab?' aria-current="page" aria-pressed="true"':''}>${esc(name)}${n?` <b>${n}</b>`:''}</button>`;
   set($('tabs'),H.map(h=>bot(h.id,h.name,ids().filter(i=>need(i,h.id)).length)).join(''));set($('mas'),OTRAS.slice(1).map(o=>bot(...o)).join(''));set($('todo'),bot(...OTRAS[0]).replace('</button>','<small>La lista maestra para todas las casas</small></button>'));
-  $('new').placeholder=casa?`Agregar a ${S.places.get(tab).name}`:'Agregar un producto';
+  $('new').placeholder=casa?`Agregar a ${S.places.get(tab).name}`:'Buscar o agregar';$('new').enterKeyHint=casa?'done':'search';$('n-ok').hidden=!casa;$('n-x').hidden=casa||!$('new').value;
   const h=casa?vCasa():{basicos:vBas,menu:vMenu,viajes:vViajes}[tab]();
   // Con must se redibuja aunque el texto sea igual, para borrar lo escrito a medias en un campo ya enviado.
   if(h!==shown||must){shown=h;$('view').innerHTML=h;
@@ -349,7 +357,7 @@ $('view').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('
 $('view').addEventListener('toggle',e=>{const {id,open}=e.target;if(/^x-/.test(id))open?seen.delete(id):seen.add(id)},true);
 const shut=()=>{commit();ed=null;last='';must=true;draw()};
 document.querySelector('header').onclick=e=>{const b=e.target.closest('button');if(!b||b.closest('form'))return;commit();limpiar='';
-  if(!b.dataset.tab)return;tab=b.dataset.tab;ed=null;last='';abierto='';must=true;keep();draw();scrollTo(0,0)};
+  if(!b.dataset.tab)return;if(tab==='basicos')$('new').value='';tab=b.dataset.tab;ed=null;last='';abierto='';must=true;keep();draw();scrollTo(0,0)};
 $('view').addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f.querySelector('input'),txt=inp.value.trim(),t=f.dataset.f;if(!txt||!ready())return;commit();ed=null;delete draft[inp.id];must=true;
   if(t==='nuevo'){const had=trips().find(p=>key(p.name)===key(txt));if(had){abierto=had.id;return draw()}
     let id=key(txt)||'viaje';if(S.places.has(id)||OTRAS.some(o=>o[0]===id))id+='-'+rnd();abierto=id;return save([['places/'+id,{name:txt,kind:'viaje',order:Math.max(0,...[...S.places.values()].map(p=>p.order||0))+1}]],txt+': destino creado')}
@@ -383,6 +391,7 @@ $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit
   if(act==='wipesi'){if(seguro!==tab)return draw();ed=null;last='';save([...S.marks].filter(([,m])=>m.place===tab).map(([k])=>['marks/'+k,null]));return toast('Lista de '+S.places.get(tab).name+' vacía')}
   if(act==='off'){ed=null;last='';return save([['marks/'+mid(c),null]],P(c).name+': sacado de Comprar')}
   if(act==='gone'){ed=null;last='';const p=P(c);return save([sp(c)?['wishes/'+sp(c),null]:['items/'+c,{...p,basic:false,gone:true}],...[...S.marks].filter(([,m])=>m.pid===c).map(([k])=>['marks/'+k,null])],p.name+': eliminado')}
+  if(act==='sumar'){sumar=true;return $('add').requestSubmit()}
   if(act==='copy'){const n=ids().filter(i=>need(i));copy([...secx(tab),['','Sin sección']].map(([s,l])=>[l,inSec(n,s).map(i=>{const p=P(i),m=M(i);return line(p.name,m.qty,[...sub(p),m.note])})]))}
   draw()};
 const line=(n,q,x)=>n+(q?', '+q:'')+(x.some(Boolean)?` (${x.filter(Boolean).join('; ')})`:'');
