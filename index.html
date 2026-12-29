@@ -93,6 +93,7 @@ header .tt{display:flex;align-items:center;justify-content:space-between;gap:10p
 #mas{display:flex;flex:none;gap:6px}#mas button{font-size:15px;font-weight:500;padding:0 10px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--acc)}
 #mas button[aria-pressed=true],#todo button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
 #todo{margin:14px 0}#todo button{display:block;width:100%;text-align:start;padding:8px 14px;border:1px solid var(--line);background:var(--bg)}#todo small{display:block;font-size:14px;font-weight:400;color:var(--soft)}#todo [aria-pressed=true] small{color:inherit}
+#n-p{width:100%;margin-top:8px;font-weight:500;color:var(--acc);border-color:var(--line)}label.pf{flex:1}.ask input,.ask select{margin-bottom:10px}#view textarea{margin-top:12px;height:34vh;font-size:17px}
 #n-x{flex:none;min-height:50px}.sumar{width:100%;margin-top:14px;min-height:50px;overflow-wrap:anywhere}
 .tres .row{flex-wrap:wrap}.tres .to{flex:1 0 100%;padding-bottom:10px}.tres .to .ch{flex:1}
 .pick.van{margin:12px 0 0}
@@ -127,6 +128,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 <form id="llave" hidden><p>Esta lista es privada. Abrí el link completo que te compartieron o pegá la clave.</p><input id="k-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave" placeholder="Clave"><button class="go">Entrar</button></form>
 <input type="file" id="file" accept="image/*" hidden>
 <form id="add" hidden><input id="new" autocomplete="off" enterkeyhint="done" aria-label="Agregar productos" placeholder="Agregar"><button class="go" id="n-ok">Agregar</button><button type="button" class="line" id="n-x" hidden>Borrar</button></form>
+<button class="line" id="n-p" hidden>Pegar lista</button>
 <div id="view"></div>
 </main>
 <dialog id="copy" aria-labelledby="c-title"><h2 id="c-title">Copiá este texto</h2><textarea id="c-text" readonly></textarea><div class="acts"><button class="go" id="c-ok">Listo</button></div></dialog>
@@ -242,7 +244,7 @@ const add=(i,h,more={})=>{const r=[['marks/'+mid(i,h),{place:h,pid:i,st:'need',b
 const buy=i=>['marks/'+mid(i),{...M(i),st:'have',buy:true,at:Date.now()}];
 
 // Texto libre a productos: "2 kg tomate", "leche 2", "atún, 2 latas".
-const U='(?:kg|kilos?|gr?|gramos|l|lts?|litros?|ml|cc|latas?|paquetes?|docenas?|frascos?|cajas?|botellas?|sobres?|bolsas?|potes?|unidad(?:es)?|u|packs?|fetas|rollos?|atados?)',N='(?:\\d+(?:[.,]\\d+)?|½|media|medio)';
+const U='(?:kg|kilos?|gr?|gramos|l|lts?|litros?|ml|cc|latas?|paquetes?|docenas?|frascos?|cajas?|botellas?|sobres?|bolsas?|potes?|unidad(?:es)?|u|packs?|fetas|rollos?|atados?)',N='(?:(?:\\d+\\s+)?\\d+\\s*/\\s*\\d+|\\d+(?:[.,]\\d+)?|½|media|medio)';
 function parse(t){const out=[];for(let s of t.split(/,(?!\d)|[\n;]/)){s=s.trim().replace(/^[-•*]\s*/,'');if(!s)continue;let m;
   if(out.length&&RegExp(`^${N}\\s*${U}?$`,'i').test(s)){out.at(-1).qty=s;continue}
   if(m=s.match(RegExp(`^(${N}(?:\\s*${U}(?![\\wáéíóúñ]))?)\\s+(?:de\\s+)?(.+)$`,'i')))out.push({qty:m[1],name:m[2]});
@@ -250,6 +252,76 @@ function parse(t){const out=[];for(let s of t.split(/,(?!\d)|[\n;]/)){s=s.trim()
   else out.push({qty:'',name:s})}
   return out.map(o=>({qty:o.qty,name:(o.name[0].toUpperCase()+o.name.slice(1)).slice(0,80)}))}
 const find=n=>{const k=key(n);let g;for(const i of pids())if(raw(i)&&(!sp(i)||donde(i)===tab)&&key(raw(i).name)===k){if(P(i))return i;g=i}return g};
+// Pegar lista: lee una nota o un chat, muestra lo que entendió y pregunta lo dudoso antes de guardar.
+const VACIAS=new Set('de del la el los las lo un una uno unos unas con sin para por y o al en mi'.split(' ')),pal=n=>key(n).split('-').filter(w=>w&&!VACIAS.has(w));
+const CHAT=/^[\u200e\u200f\s]*\[?\d{1,2}[\/.-]\d{1,2}(?:[\/.-]\d{2,4})?,?\s+\d{1,2}:\d{2}(?::\d{2})?(?:\s*[ap]\.?\s*m\.?)?\]?\s*(?:[-–]\s*)?(?:[^:\n]{1,40}:\s*)?/i;
+const NADA=/https?:|omitid[oa]|cifrad|mensaje (?:fue )?elimin|eliminaste este mensaje|llamada perdida/i,SALUDO=/^(?:hola|buen[oa]s?|gracias|muchas gracias|por ?fa(?:vor)?|ok|dale|besos?|listo|perfecto|genial|amor|te (?:amo|quiero)|jaja\w*|si|no)(?: [\wáéíóúñ]+){0,3}$/i;
+const PIDE=/^.*?\b(?:compr(?:ar|á|a|en|es|ás|ame|arme|emos)|tra(?:er|é|e|eme|igas|igan)|faltan?|necesit(?:o|amos|as)|hacen? falta|agreg(?:á|a|ar)|sum(?:á|ar))(?![\wáéíóúñ])\s*:?\s*/i;
+const NUM={un:1,una:1,uno:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,doce:12};
+const lejos=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const q=[i];for(let j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=q}return p[b.length]};
+function parecidos(n){const w=pal(n),k=key(n);if(!w.length)return[];const out=[];
+  for(const i of ids()){if(sp(i)&&donde(i)!==tab)continue;const nom=P(i).name,v=pal(nom);if(!v.length)continue;
+    const de=v.every(x=>w.includes(x))&&v[0]===w[0],a=w.every(x=>v.includes(x)),d=k.length>4&&Math.abs(k.length-key(nom).length)<3?lejos(k,key(nom)):9;
+    if(de||a||d<=(k.length>8?2:1))out.push([Math.abs(v.length-w.length)+(de||a?0:1),i])}
+  return out.sort((x,y)=>x[0]-y[0]).slice(0,3).map(x=>x[1])}
+function ubicar(f){const g=find(f.name);f.id=g||'';f.cand=f.id||f.nuevo?[]:parecidos(f.name);f.sec=f.hint||guess(f.name);if(!f.cand.length)f.nuevo=!f.id;return f}
+function partir(t){
+  t=t.trim().replace(/[?¿!¡]+/g,'').replace(/\.+$/,'').replace(/^(?:y|e|tambi[eé]n|adem[aá]s|algo de|un poco de)\s+/i,'').trim();
+  t=t.replace(/^un par de\s+/i,'2 ').replace(/^([a-z]+)(?=\s)/i,m=>NUM[m.toLowerCase()]??m);
+  return t.replace(/^(\d+)\s*[x×]\s+/i,'$1 ').replace(/\s*[x×]\s*(\d+)$/i,' $1').replace(/\s*\((\d[^)]*)\)$/,' $1').replace(/\s*[:=–-]\s*(\d.*)$/,' $1').trim()}
+function leerLista(txt){const rows=[],ign=[];let hint='';
+  for(const cruda of txt.normalize('NFC').split(/\r?\n/)){
+    let l=cruda.replace(CHAT,'');if(!l.trim())continue;if(NADA.test(l)){ign.push(l.trim());continue}
+    const hecho=/^\s*(?:[-*•]\s*)?(?:\[[xX]\]|[✓✔☑✅])/.test(l)||/^\W*~[^~]+~\W*$/.test(l);
+    l=l.replace(/[\p{Extended_Pictographic}\ufe0f\u200d\u200e\u200f]/gu,' ').replace(/[*_~]/g,' ').replace(/^\s*(?:[-–•·◦▪○●□☐]\s*)?(?:\[[ xX]?\]\s*)?[✓✔]?\s*(?:\d{1,2}[.)]\s+)?/,'').replace(/\s+/g,' ').trim();if(!l)continue;
+    const tit=fold(l.replace(/:$/,'')).trim(),se=SECS.find(([v,n])=>tit===v||tit===fold(n)||fold(n).startsWith(tit+' ')||(tit==='carne'||tit==='carnes')&&v==='carniceria'||tit==='verduras'&&v==='verduleria');
+    if(/:$/.test(l)||se&&!find(l)){hint=se?.[0]||'';if(!se)ign.push(l);continue}
+    if(PIDE.test(l))l=l.replace(PIDE,'');else if(/^[^:,\d]{1,25}:\s/.test(l)&&l.includes(','))l=l.replace(/^[^:]+:\s*/,'');
+    let segs=find(l)?[l]:l.split(/,(?!\d)|;/);
+    segs=segs.flatMap(x=>{const v=x.split(/\s+y\s+/i);return v.length>1&&!find(x)&&v.every(y=>{const n=parse(partir(y))[0]?.name;return n&&(find(n)||guess(n))})?v:[x]}).map(x=>x.trim()).filter(x=>x&&(SALUDO.test(x.replace(/[^\wáéíóúñü ]/gi,'').trim())?(ign.push(x),false):true));
+    segs=segs.filter(x=>/\p{L}/u.test(x)||/\d/.test(x)&&segs.length>1);
+    if(!segs.length)continue;
+    const os=segs.length===1&&find(segs[0])?[{name:segs[0],qty:''}]:parse(segs.map(partir).filter(Boolean).join(', '));
+    for(const o of os){let {name,qty}=o,note='',m;
+      if(/^0+$/.test(qty)){name+=' '+qty;qty=''}
+      if(!find(name)){
+        if(m=name.match(/^(.+?)\s*\(([^)]+)\)$/)){name=m[1];note=m[2]}
+        if(!qty&&(m=name.match(RegExp(`^(.+?)\\s+(${N}\\s*${U})\\s+(?:de\\s+)?(.+)$`,'i')))){name=m[1];qty=m[2];note=[m[3],note].filter(Boolean).join(', ')}}
+      const f=ubicar({name:name[0].toUpperCase()+name.slice(1),qty,note,hint,on:!hecho,hecho,nuevo:false,duda:''});
+      if(!f.id)f.duda=pal(name).length>5?'frase':/(?:^|\s)\d/.test(name)&&!/\s0+$/.test(name)?'numero':'';
+      const y=rows.find(y=>f.id?y.id===f.id:key(y.name)===key(f.name));
+      if(y&&y.on===f.on){y.qty=[y.qty,f.qty].filter(Boolean).join(' + ');y.note=[y.note,f.note].filter(Boolean).join(', ')}else rows.push(f)}}
+  return{rows,ign}}
+let pl=null;
+const claro=f=>!f.duda&&(f.id||f.nuevo&&f.sec),listos=()=>pl.rows.filter(f=>f.on&&claro(f));
+function vPegar(){const to=S.places.get(tab).name;
+  if(!pl.rows)return`<h3>Pegar lista en ${esc(to)}</h3><p class="tip">Pegá una nota o un mensaje de WhatsApp. Antes de guardar, te muestro lo que entendí.</p><textarea id="pl-t" data-draft aria-label="Lista para pegar" placeholder="${esc('leche 2\npan\n1 kg de tomate')}">${esc(draft['pl-t']||'')}</textarea><button class="go sumar" data-act="plver">Revisar</button><button class="line sumar" data-act="plno">Cancelar</button>`;
+  const q=(k,n,i)=>`<button class="ch" data-pc="${k}" data-c="${esc(i)}">${esc(n)}</button>`;
+  const fila=(f,k)=>{const p=f.id&&raw(f.id),ya=p&&need(f.id);let ask='';
+    if(f.on&&f.duda)ask=`<p>${f.duda==='frase'?'No sé si esto es un producto. Corregilo o descartalo.':'Hay un número que no entiendo. Revisá el nombre y la cantidad.'}</p><input data-pl="${k}" data-k="name" id="pn-${k}" maxlength="80" autocomplete="off" aria-label="Nombre" value="${esc(f.name)}"><div class="chips">${q(k,'Está bien','ok')}${q(k,'Descartar','no')}</div>`;
+    else if(f.on&&!f.id&&!f.nuevo)ask=`<p>¿<b>${esc(f.name)}</b> es uno de estos?</p><div class="chips">${f.cand.map(i=>q(k,P(i).name,i)).join('')}${q(k,'No, es nuevo','nuevo')}</div>`;
+    else if(f.on&&f.nuevo&&!f.sec)ask=`<p>¿En qué sección va <b>${esc(f.name)}</b>?</p><select data-pl="${k}" data-k="sec" id="ps-${k}" aria-label="${esc('Sección de '+f.name)}"><option value="">Elegir</option>${SECS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`;
+    const info=[f.hecho?'Estaba tachado':'',ya?'Ya está en la lista':'',f.nuevo&&!f.duda?'Nuevo'+(f.sec?', en '+SECS.find(s=>s[0]===f.sec)[1]:''):'',f.note].filter(Boolean).join(' · ');
+    return`<li><div class="row"><label class="row pf"><input type="checkbox" id="po-${k}" data-pl="${k}" data-k="on"${f.on?' checked':''}><span class="nm">${esc(p?p.name:f.name)}${info?`<small>${esc(info)}</small>`:''}</span></label><input class="qty" id="pq-${k}" data-pl="${k}" data-k="qty" maxlength="40" autocomplete="off" placeholder="Cant." value="${esc(f.qty)}" aria-label="${esc('Cantidad de '+f.name)}"></div>${ask?`<div class="ask">${ask}</div>`:''}</li>`};
+  const g=[[],[]];pl.rows.forEach((f,k)=>g[f.on&&!claro(f)?0:1].push(fila(f,k)));const n=listos().length;
+  return`<h3>Revisá antes de agregar a ${esc(to)}</h3>`+(pl.rows.length?'<p class="tip">Desmarcá lo que no quieras sumar.</p>':'<p class="empty">No encontré productos en ese texto.</p>')
+  +(g[0].length?`<h2>Necesito que me aclares (${g[0].length})</h2><ul>${g[0].join('')}</ul>`:'')+(g[1].length?`<h2>Entendí (${g[1].length})</h2><ul>${g[1].join('')}</ul>`:'')
+  +(pl.ign.length?`<p class="tip">No tomé en cuenta: ${esc(pl.ign.join(' / ').slice(0,400))}</p>`:'')
+  +(pl.rows.some(f=>f.on&&f.nuevo)?`<label class="row"><input type="checkbox" id="pl-g" data-pl="g"${pl.g?' checked':''}><span class="nm">Guardar también los nuevos en Productos</span></label>`:'')
+  +`<div class="acts end"><button class="line" data-act="platras">Volver al texto</button><button class="line" data-act="plno">Cancelar</button></div>`
+  +(n?`<div class="fijo"><button class="go" data-act="plsi">Agregar ${n} a ${esc(to)}</button></div>`:'')}
+function plGuardar(){const x=listos(),ops=new Map;
+  for(const f of x){let i=f.id;const mas={};
+    if(!i){const k=key(f.name).slice(0,80);i=k&&!raw(k)&&!ops.has('items/'+k)?k:(k||'p')+'-'+rnd();ops.set('items/'+i,{name:f.name,sec:f.sec,desc:'',basic:!!pl.g})}
+    else if(raw(i).gone)ops.set('items/'+i,{...raw(i),gone:false,basic:!!pl.g});
+    const v=need(i)?M(i):null,o=ops.get('marks/'+mid(i));
+    if(f.qty||v||o)mas.qty=f.qty||o?.qty||v?.qty||'';mas.note=[...new Set([v?.note,o?.note,f.note])].filter(Boolean).join(', ').slice(0,140);
+    for(const [a,b] of add(i,tab,mas))if(!ops.has(a)||a.startsWith('marks/'))ops.set(a,b)}
+  const quedan=pl.rows.filter(f=>f.on&&!claro(f));if(quedan.length)pl={...pl,rows:quedan,ign:[]};else{pl=null;delete draft['pl-t']}
+  last='';save([...ops],`${x.length===1?'1 producto agregado':x.length+' productos agregados'} a ${S.places.get(tab).name}`);scrollTo(0,0)}
+$('n-p').onclick=()=>{commit();ed=null;limpiar='';pl={};must=true;draw();setTimeout(()=>$('pl-t')?.focus(),80)};
+// Un campo de una línea borra los saltos: si pegan varias, se abre la revisión.
+$('new').addEventListener('paste',e=>{const t=e.clipboardData?.getData('text')||'';if(!S.places.has(tab)||!/\S\s*\n\s*\S/.test(t))return;e.preventDefault();draft['pl-t']=t;ed=null;pl=leerLista(t);must=true;$('new').blur();draw()});
 let sumar=false;
 $('new').oninput=()=>{if(tab==='basicos')draw()};
 $('n-x').onclick=()=>{$('new').value='';$('new').focus();draw()};
@@ -321,7 +393,7 @@ function vViajes(){const a=kind('activo')[0];
   +campo('w-nuevo','nuevo','Nuevo destino','Crear',40)}
 
 // Mientras alguien escribe en un campo de la lista, no se vuelve a dibujar, salvo que toque otra cosa (must).
-const typing=()=>document.activeElement?.closest?.('#view')&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName)&&document.activeElement.type!=='checkbox';
+const typing=()=>document.activeElement?.closest?.('#view')&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)&&document.activeElement.type!=='checkbox';
 const set=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 const OTRAS=[['basicos','Productos'],['menu','Menú'],['viajes','Viajes']];
 function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
@@ -329,11 +401,11 @@ function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
   const H=homes();if(!H.length)return note('Todavía no hay casas cargadas.');
   if(!OTRAS.some(o=>o[0]===tab)&&!H.some(h=>h.id===tab))tab=H[0].id;
   const f=document.activeElement?.id;
-  const casa=S.places.has(tab);$('tabs').hidden=$('mas').hidden=$('todo').hidden=false;$('add').hidden=!casa&&tab!=='basicos';$('view').className=tab==='basicos'&&H.length>2?'tres':'';
+  const casa=S.places.has(tab);$('tabs').hidden=$('mas').hidden=$('todo').hidden=false;if(!casa)pl=null;$('add').hidden=!casa&&tab!=='basicos'||!!pl;$('n-p').hidden=!casa||!!pl;$('view').className=tab==='basicos'&&H.length>2?'tres':'';
   const bot=(id,name,n)=>`<button id="t-${esc(id)}" data-tab="${esc(id)}"${id===tab?' aria-current="page" aria-pressed="true"':''}>${esc(name)}${n?` <b>${n}</b>`:''}</button>`;
   set($('tabs'),H.map(h=>bot(h.id,h.name,ids().filter(i=>need(i,h.id)).length)).join(''));set($('mas'),OTRAS.slice(1).map(o=>bot(...o)).join(''));set($('todo'),bot(...OTRAS[0]).replace('</button>','<small>La lista maestra para todas las casas</small></button>'));
   $('new').placeholder=casa?`Agregar a ${S.places.get(tab).name}`:'Buscar o agregar';$('new').enterKeyHint=casa?'done':'search';$('n-ok').hidden=!casa;$('n-x').hidden=casa||!$('new').value;
-  const h=casa?vCasa():{basicos:vBas,menu:vMenu,viajes:vViajes}[tab]();
+  const h=pl?vPegar():casa?vCasa():{basicos:vBas,menu:vMenu,viajes:vViajes}[tab]();
   // Con must se redibuja aunque el texto sea igual, para borrar lo escrito a medias en un campo ya enviado.
   if(h!==shown||must){shown=h;$('view').innerHTML=h;
     if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true})}
@@ -350,14 +422,17 @@ function commit(){if(!ed||!$('edit'))return;const {t,i}=ed,v=k=>$('f-'+k)?.value
 let limpiar='';
 $('view').addEventListener('input',e=>{if('draft'in e.target.dataset)draft[e.target.id]=e.target.value});
 $('view').addEventListener('change',e=>{const t=e.target,{qty,i,mc}=t.dataset;
+  const kp=t.dataset.pl;if(kp){const k=t.dataset.k,f=pl?.rows?.[kp];
+    if(kp==='g')pl.g=t.checked;else if(k==='on')f.on=t.checked;else if(k==='sec'){f.sec=t.value;must=true}else if(k==='name'){const v=t.value.trim();if(v){f.name=v;f.nuevo=false;ubicar(f)}return}else{f.qty=t.value.trim();return}
+    return draw()}
   if(mc){elegido.set(aLista()+'/'+mc,t.checked);return draw()}
   if(qty){const c='marks/'+mid(i),o=now(c);if(o&&(o.qty||'')!==t.value.trim())save([[c,{...o,qty:t.value.trim()}]])}else if(t.closest('#edit'))commit()});
-$('view').addEventListener('focusout',e=>{if(/^(INPUT|SELECT)$/.test(e.target.tagName))setTimeout(draw,350)});
+$('view').addEventListener('focusout',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName))setTimeout(draw,350)});
 $('view').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('input'))return;if(e.target.closest('#edit')){e.preventDefault();shut()}else if(e.target.dataset.qty){e.preventDefault();e.target.blur()}});
 $('view').addEventListener('toggle',e=>{const {id,open}=e.target;if(/^x-/.test(id))open?seen.delete(id):seen.add(id)},true);
 const shut=()=>{commit();ed=null;last='';must=true;draw()};
 document.querySelector('header').onclick=e=>{const b=e.target.closest('button');if(!b||b.closest('form'))return;commit();limpiar='';
-  if(!b.dataset.tab)return;if(tab==='basicos')$('new').value='';tab=b.dataset.tab;ed=null;last='';abierto='';must=true;keep();draw();scrollTo(0,0)};
+  if(!b.dataset.tab)return;if(tab==='basicos')$('new').value='';tab=b.dataset.tab;pl=null;ed=null;last='';abierto='';must=true;keep();draw();scrollTo(0,0)};
 $('view').addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f.querySelector('input'),txt=inp.value.trim(),t=f.dataset.f;if(!txt||!ready())return;commit();ed=null;delete draft[inp.id];must=true;
   if(t==='nuevo'){const had=trips().find(p=>key(p.name)===key(txt));if(had){abierto=had.id;return draw()}
     let id=key(txt)||'viaje';if(S.places.has(id)||OTRAS.some(o=>o[0]===id))id+='-'+rnd();abierto=id;return save([['places/'+id,{name:txt,kind:'viaje',order:Math.max(0,...[...S.places.values()].map(p=>p.order||0))+1}]],txt+': destino creado')}
@@ -373,6 +448,13 @@ $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit
   if(d.sec!==undefined){const p=P(i);last=i;return save([['items/'+i,{...p,sec:d.sec}]],`${p.name}: ${SECS.find(s=>s[0]===d.sec)[1]}`)}
   if(d.buy){if(last===d.buy)last='';if(ed?.i===d.buy)ed=null;return save([buy(d.buy)],`${P(d.buy).name}: comprado`)}
   if(d.back)return save([['marks/'+mid(d.back),{...M(d.back),st:'need',buy:false,at:Date.now()}]]);
+  if(d.pc){const f=pl.rows[d.pc];if(d.c==='no')f.on=false;else if(d.c==='ok')f.duda='';else if(d.c==='nuevo'){f.nuevo=true;f.cand=[]}
+    else{const v=pal(P(d.c).name),x=f.name.split(/\s+/).filter(w=>!v.includes(key(w)));while(x.length&&VACIAS.has(fold(x[0])))x.shift();f.id=d.c;if(v.every(w=>pal(f.name).includes(w)))f.note=[x.join(' '),f.note].filter(Boolean).join(', ')}
+    return draw()}
+  if(act==='plver'){const t=draft['pl-t']||'';if(!t.trim())return draw();pl=leerLista(t);scrollTo(0,0);return draw()}
+  if(act==='platras'){pl={};return draw()}
+  if(act==='plno'){pl=null;delete draft['pl-t'];return draw()}
+  if(act==='plsi')return plGuardar();
   if(d.van){van=d.van;return draw()}
   if(d.ab){abierto=abierto===d.ab?'':d.ab;return draw()}
   if(d.on){const p=S.places.get(d.on);tab=d.on;keep();scrollTo(0,0);return save([['places/'+d.on,{...p,kind:'activo'}]],p.name+' está activo')}
@@ -401,7 +483,7 @@ $('c-ok').onclick=()=>$('copy').close();
 
 const note=t=>{$('msg').textContent=t;$('msg').hidden=!t};
 const net=t=>{$('net').textContent=t;$('net').hidden=!t};
-function lock(t){note(t||'');net('');loaded=false;$('add').hidden=true;$('view').innerHTML='';$('tabs').hidden=$('mas').hidden=$('todo').hidden=true;$('llave').hidden=false}
+function lock(t){note(t||'');net('');loaded=false;$('add').hidden=$('n-p').hidden=true;$('view').innerHTML='';$('tabs').hidden=$('mas').hidden=$('todo').hidden=true;$('llave').hidden=false}
 $('llave').onsubmit=e=>{e.preventDefault();const k=$('k-in').value.trim().replace(/^.*#k=/,'');if(k){location.hash='k='+encodeURIComponent(k);location.reload()}};
 addEventListener('hashchange',()=>location.reload());
 if(!CLAVE)lock();else{
