@@ -125,7 +125,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 /* La página no contiene datos: los lee y guarda en una planilla de Google mediante un script (google/Codigo.gs).
    items/<pid> {name,sec,desc,basic,gone}: productos; sec '' = falta elegir la sección. marks/<casa>__<pid> {place,pid,st,buy,qty,note,at}: st need = en Comprar; have con buy = comprado.
    places/<id> {name,kind:casa|viaje,order}. lists/<id> {place,name,order} y wishes/<id> {list,name,qty,note,done,at}: listas de un destino. menu/<casa>__<pid> {place,pid,name,sec,ref,title,at,until}: ideas del menú. */
-const API='';
+const API='https://script.google.com/macros/s/AKfycby7c-CEGJV5OiPPHRFD2J5BCqilYo1FxHftSAmkvBG1Xd2M8vvPlCI-kpZc1xnIDnTR/exec';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const SECS=[['almacen','Almacén'],['bebidas','Bebidas'],['panaderia','Panadería'],['verduleria','Verdulería'],['carniceria','Carnicería y pescadería'],['fiambres','Fiambres'],['lacteos','Lácteos y huevos'],['congelados','Congelados'],['limpieza','Limpieza'],['ropa','Lavado de ropa'],['papel','Papel y descartables'],['higiene','Higiene personal'],['botiquin','Botiquín'],['ferreteria','Pilas y ferretería'],['jardin','Parrilla y jardín'],['otros','Otros']];
 // Palabras que deciden la sección de un producto nuevo; gana la primera que coincide. Si ninguna coincide, la página pregunta.
