@@ -154,7 +154,9 @@ const secOf=i=>{const s=P(i).sec;return!s||SECS.some(x=>x[0]===s)?s:'otros'};
 const inSec=(x,s)=>x.filter(i=>secOf(i)===s).sort((a,b)=>P(a).name.localeCompare(P(b).name,'es'));
 
 // Guardado: cada cambio se ve al instante y espera en una cola en el teléfono hasta que la planilla lo confirma.
-const CLAVE=new URLSearchParams(location.hash.slice(1)).get('k')||'',MEM='compras:'+CLAVE.slice(0,8);
+// La clave viene en el link; queda guardada en el teléfono por si el ícono de inicio abre la página sin ella.
+const vieja=()=>{try{return localStorage.getItem('clave')||''}catch{return ''}};
+const CLAVE=new URLSearchParams(location.hash.slice(1)).get('k')||vieja(),MEM='compras:'+CLAVE.slice(0,8);
 let docs={},cola=[],huella='',busy=false,fails=0,timer=0;
 const mem=()=>{try{localStorage.setItem(MEM,JSON.stringify({docs,cola,huella}))}catch{}};
 const local=([path,d])=>{const [c,id]=path.split('/');d?S[c].set(id,d):S[c].delete(id)};
@@ -168,9 +170,9 @@ async function sync(){
     const c=new AbortController,t=setTimeout(()=>c.abort(),30000);let x;
     // Texto simple: así el navegador no pide permiso previo, que Google no responde.
     try{x=await(await fetch(API,{method:'POST',body:JSON.stringify({k:CLAVE,h:huella,ops:lote}),signal:c.signal})).json()}finally{clearTimeout(t)}
-    if(x.error==='clave')return lock('La clave no es correcta. Pedí el link de nuevo.');
+    if(x.error==='clave'){try{localStorage.removeItem('clave')}catch{}return lock('La clave no es correcta. Pedí el link de nuevo.')}
     if(x.error||!x.h)throw Error(x.error);
-    fails=0;cola=cola.slice(lote.length);
+    fails=0;cola=cola.slice(lote.length);try{localStorage.setItem('clave',CLAVE)}catch{}
     // Una respuesta sin datos quiere decir que nada cambió desde la última vez.
     if(x.datos){docs=x.datos;huella=x.h;load();draw()}
     mem();note('');net('');
@@ -315,6 +317,7 @@ function lock(t){note(t||'');net('');loaded=false;$('add').hidden=true;$('view')
 $('llave').onsubmit=e=>{e.preventDefault();const k=$('k-in').value.trim().replace(/^.*#k=/,'');if(k){location.hash='k='+encodeURIComponent(k);location.reload()}};
 addEventListener('hashchange',()=>location.reload());
 if(!CLAVE)lock();else{
+  if(!location.hash)history.replaceState(null,'','#k='+encodeURIComponent(CLAVE));
   try{const m=JSON.parse(localStorage.getItem(MEM));if(m){({docs,cola,huella}=m);load();if(loaded){note('');draw()}}}catch{}
   sync()}
 }
