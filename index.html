@@ -93,7 +93,15 @@ header .tt{display:flex;align-items:center;justify-content:space-between;gap:10p
 #mas{display:flex;flex:none;gap:6px}#mas button{font-size:15px;font-weight:500;padding:0 10px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--acc)}
 #mas button[aria-pressed=true],#todo button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
 #todo{margin:14px 0}#todo button{display:block;width:100%;text-align:start;padding:8px 14px;border:1px solid var(--line);background:var(--bg)}#todo small{display:block;font-size:14px;font-weight:400;color:var(--soft)}#todo [aria-pressed=true] small{color:inherit}
-#n-p{width:100%;margin-top:8px;font-weight:500;color:var(--acc);border-color:var(--line)}label.pf{flex:1}.ask input,.ask select{margin-bottom:10px}#view textarea{margin-top:12px;height:34vh;font-size:17px}
+#extra{display:flex;gap:8px;margin-top:8px}#extra button{flex:1;font-weight:500;color:var(--acc);border-color:var(--line)}
+body.sup header,body.sup #add,body.sup #extra{display:none}body.sup main{padding-top:0}
+.sbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;background:var(--acc);color:var(--on);margin-inline:-16px;padding:max(10px,env(safe-area-inset-top)) 16px 10px}
+.sbar b{flex:1;font-size:21px}.sbar button{border:1px solid currentColor;min-height:48px}
+.sup h2{position:static}
+.srow{display:flex;align-items:center;gap:10px}.srow>.ph{width:64px;height:64px}
+.sbuy{flex:1;display:flex;align-items:center;gap:14px;min-height:72px;padding:10px 0;text-align:start;font-weight:500;font-size:22px;line-height:1.25;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.sbuy>i{flex:none;width:34px;height:34px;border:2px solid var(--acc);border-radius:50%}.sbuy>span{flex:1;overflow-wrap:anywhere}.sbuy small{display:block;font-size:17px;font-weight:400;color:var(--soft)}.sbuy>b{flex:none;max-width:38%;overflow-wrap:anywhere;color:var(--acc)}
+label.pf{flex:1}.ask input,.ask select{margin-bottom:10px}#view textarea{margin-top:12px;height:34vh;font-size:17px}
 #n-x{flex:none;min-height:50px}.sumar{width:100%;margin-top:14px;min-height:50px;overflow-wrap:anywhere}
 .tres .row{flex-wrap:wrap}.tres .to{flex:1 0 100%;padding-bottom:10px}.tres .to .ch{flex:1}
 .pick.van{margin:12px 0 0}
@@ -128,7 +136,7 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 <form id="llave" hidden><p>Esta lista es privada. Abrí el link completo que te compartieron o pegá la clave.</p><input id="k-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave" placeholder="Clave"><button class="go">Entrar</button></form>
 <input type="file" id="file" accept="image/*" hidden>
 <form id="add" hidden><input id="new" autocomplete="off" enterkeyhint="done" aria-label="Agregar productos" placeholder="Agregar"><button class="go" id="n-ok">Agregar</button><button type="button" class="line" id="n-x" hidden>Borrar</button></form>
-<button class="line" id="n-p" hidden>Pegar lista</button>
+<div id="extra" hidden><button class="line" id="n-p">Pegar lista</button><button class="line" id="n-s">Modo súper</button></div>
 <div id="view"></div>
 </main>
 <dialog id="copy" aria-labelledby="c-title"><h2 id="c-title">Copiá este texto</h2><textarea id="c-text" readonly></textarea><div class="acts"><button class="go" id="c-ok">Listo</button></div></dialog>
@@ -292,6 +300,19 @@ function leerLista(txt){const rows=[],ign=[];let hint='';
       const y=rows.find(y=>f.id?y.id===f.id:key(y.name)===key(f.name));
       if(y&&y.on===f.on){y.qty=[y.qty,f.qty].filter(Boolean).join(' + ');y.note=[y.note,f.note].filter(Boolean).join(', ')}else rows.push(f)}}
   return{rows,ign}}
+// Modo súper: solo lo pendiente, en grande; un toque en la fila marca comprado. Sigue abierto si el teléfono recarga la página.
+let sup=false,luz=null,toque=0;seen.add('x-sup');
+try{sup=Date.now()-(+localStorage.sup4||0)<144e5}catch{}
+async function prender(){if(!sup||luz||document.hidden||!navigator.wakeLock)return;try{const l=await navigator.wakeLock.request('screen');if(!sup)return l.release();luz=l;l.addEventListener('release',()=>{if(luz===l)luz=null})}catch{}}
+function modoSuper(v){sup=v;try{v?localStorage.sup4=Date.now():localStorage.removeItem('sup4')}catch{}if(v)prender();else{luz?.release().catch(()=>{});luz=null}}
+addEventListener('visibilitychange',prender);
+$('n-s').onclick=()=>{commit();ed=null;limpiar='';last='';grande='';modoSuper(true);must=true;draw();scrollTo(0,0)};
+function vSuper(){const n=ids().filter(i=>need(i)),b=ids().filter(bought);
+  const fila=i=>{const p=P(i),m=M(i),k='s-'+i;return`<li><div class="srow"><button class="sbuy" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name+(m.qty?', '+m.qty:''))}"><i></i><span>${esc(p.name)}${sub(p,m.note).filter(Boolean).map(t=>`<small>${esc(t)}</small>`).join('')}</span>${m.qty?`<b>${esc(m.qty)}</b>`:''}</button>${mini(k,p)}</div>${grande===k&&F.get(p.foto)?`<button class="big" data-foto="${esc(k)}" aria-label="Achicar foto"><img src="${F.get(p.foto)}" alt="${esc('Foto de '+p.name)}"></button>`:''}</li>`};
+  const sin=n.filter(i=>!secOf(i));
+  return`<div class="sbar"><b>${esc(S.places.get(tab).name)}: ${n.length===1?'falta 1':n.length?'faltan '+n.length:'listo'}</b><button data-act="salir">Salir</button></div>`
+  +(n.length?secs(n,fila)+(sin.length?`<h2>Sin sección</h2><ul>${sin.map(fila).join('')}</ul>`:''):'<p class="empty">Ya compraste todo.</p>')
+  +(b.length?`<details class="blk" id="x-sup"${seen.has('x-sup')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')}
 let pl=null;
 const claro=f=>!f.duda&&(f.id||f.nuevo&&f.sec),listos=()=>pl.rows.filter(f=>f.on&&claro(f));
 function vPegar(){const to=S.places.get(tab).name;
@@ -401,11 +422,11 @@ function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
   const H=homes();if(!H.length)return note('Todavía no hay casas cargadas.');
   if(!OTRAS.some(o=>o[0]===tab)&&!H.some(h=>h.id===tab))tab=H[0].id;
   const f=document.activeElement?.id;
-  const casa=S.places.has(tab);$('tabs').hidden=$('mas').hidden=$('todo').hidden=false;if(!casa)pl=null;$('add').hidden=!casa&&tab!=='basicos'||!!pl;$('n-p').hidden=!casa||!!pl;$('view').className=tab==='basicos'&&H.length>2?'tres':'';
+  const casa=S.places.has(tab);$('tabs').hidden=$('mas').hidden=$('todo').hidden=false;if(!casa)pl=null;if(!casa&&sup)modoSuper(false);document.body.classList.toggle('sup',sup);$('add').hidden=!casa&&tab!=='basicos'||!!pl;$('extra').hidden=!casa||!!pl;$('n-s').hidden=!casa||!ids().some(i=>need(i));$('view').className=tab==='basicos'&&H.length>2?'tres':'';
   const bot=(id,name,n)=>`<button id="t-${esc(id)}" data-tab="${esc(id)}"${id===tab?' aria-current="page" aria-pressed="true"':''}>${esc(name)}${n?` <b>${n}</b>`:''}</button>`;
   set($('tabs'),H.map(h=>bot(h.id,h.name,ids().filter(i=>need(i,h.id)).length)).join(''));set($('mas'),OTRAS.slice(1).map(o=>bot(...o)).join(''));set($('todo'),bot(...OTRAS[0]).replace('</button>','<small>La lista maestra para todas las casas</small></button>'));
   $('new').placeholder=casa?`Agregar a ${S.places.get(tab).name}`:'Buscar o agregar';$('new').enterKeyHint=casa?'done':'search';$('n-ok').hidden=!casa;$('n-x').hidden=casa||!$('new').value;
-  const h=pl?vPegar():casa?vCasa():{basicos:vBas,menu:vMenu,viajes:vViajes}[tab]();
+  const h=sup?vSuper():pl?vPegar():casa?vCasa():{basicos:vBas,menu:vMenu,viajes:vViajes}[tab]();
   // Con must se redibuja aunque el texto sea igual, para borrar lo escrito a medias en un campo ya enviado.
   if(h!==shown||must){shown=h;$('view').innerHTML=h;
     if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true})}
@@ -446,6 +467,9 @@ $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit
   if(act==='ok')return shut();
   commit();
   if(d.sec!==undefined){const p=P(i);last=i;return save([['items/'+i,{...p,sec:d.sec}]],`${p.name}: ${SECS.find(s=>s[0]===d.sec)[1]}`)}
+  if(act==='salir'){modoSuper(false);grande='';scrollTo(0,0);return draw()}
+  // Al marcar, la fila siguiente sube bajo el dedo: se ignora un segundo toque inmediato.
+  if(d.buy&&sup){if(Date.now()-toque<450)return;toque=Date.now()}
   if(d.buy){if(last===d.buy)last='';if(ed?.i===d.buy)ed=null;return save([buy(d.buy)],`${P(d.buy).name}: comprado`)}
   if(d.back)return save([['marks/'+mid(d.back),{...M(d.back),st:'need',buy:false,at:Date.now()}]]);
   if(d.pc){const f=pl.rows[d.pc];if(d.c==='no')f.on=false;else if(d.c==='ok')f.duda='';else if(d.c==='nuevo'){f.nuevo=true;f.cand=[]}
@@ -483,7 +507,7 @@ $('c-ok').onclick=()=>$('copy').close();
 
 const note=t=>{$('msg').textContent=t;$('msg').hidden=!t};
 const net=t=>{$('net').textContent=t;$('net').hidden=!t};
-function lock(t){note(t||'');net('');loaded=false;$('add').hidden=$('n-p').hidden=true;$('view').innerHTML='';$('tabs').hidden=$('mas').hidden=$('todo').hidden=true;$('llave').hidden=false}
+function lock(t){note(t||'');net('');loaded=false;sup=false;document.body.classList.remove('sup');$('add').hidden=$('extra').hidden=true;$('view').innerHTML='';$('tabs').hidden=$('mas').hidden=$('todo').hidden=true;$('llave').hidden=false}
 $('llave').onsubmit=e=>{e.preventDefault();const k=$('k-in').value.trim().replace(/^.*#k=/,'');if(k){location.hash='k='+encodeURIComponent(k);location.reload()}};
 addEventListener('hashchange',()=>location.reload());
 if(!CLAVE)lock();else{
