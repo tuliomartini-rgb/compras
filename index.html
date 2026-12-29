@@ -106,6 +106,8 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 .ph img{display:block;width:100%;height:100%;object-fit:cover;background:#fff}
 .big{display:block;width:100%;padding:0 0 12px}.big img{display:block;width:100%;max-height:60vh;object-fit:contain;background:#fff;border-radius:8px}
 .fo{display:flex;flex-wrap:wrap;gap:8px}.fo button{flex:1 1 140px}
+.wipe{margin-top:34px;padding-top:14px;border-top:1px solid var(--line)}.wipe>button{width:100%}.wipe p{margin:0 0 12px;font-size:17px}
+.wipe .no{color:light-dark(#a3302a,#f2aaa4)}.wipe .si{background:light-dark(#a3302a,#f2aaa4);margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -273,7 +275,8 @@ function vCasa(){const h=S.places.get(tab),n=ids().filter(i=>need(i)),b=ids().fi
   +secs(n.filter(i=>i!==last),R.c)
   +(b.length?`<details class="blk" id="x-done"${seen.has('x-done')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')
   +(m.length?`<details class="blk" id="x-menu"${seen.has('x-menu')?' open':''}><summary>Ideas del menú (${m.length})</summary><p class="tip">${esc(menu().title)}. Agregá solo lo que no tengan. Las cantidades son de referencia.</p><button class="line" data-act="menu">Agregar los ${m.length}</button>${SECS.map(([s,l])=>{const y=inSec(m,s);return y.length?`<h3>${l}</h3><ul>${y.map(i=>`<li><div class="row"><span class="nm">${esc(P(i).name)}${ref(i)?` <small>${esc(ref(i))}</small>`:''}</span><button class="ch" id="m-${esc(i)}" data-out="${esc(tab)}" data-i="${esc(i)}" aria-label="${esc('Agregar '+P(i).name)}">Agregar</button></div></li>`).join('')}</ul>`:''}).join('')}</details>`:'')
-  +(n.length?'<div class="acts end"><button class="line" data-act="copy">Copiar para Notas</button><button class="line" data-act="all">Ya compré todo</button></div>':'')}
+  +(n.length?'<div class="acts end"><button class="line" data-act="copy">Copiar para Notas</button><button class="line" data-act="all">Ya compré todo</button></div>':'')
+  +(n.length||b.length?`<div class="wipe" id="wipe">${limpiar===tab?`<p role="alert"><b>Se va a eliminar todo el contenido de la lista de ${esc(h.name)}</b>, lo pendiente y lo comprado. No se puede revertir.</p><button class="go si" id="wipe-si" data-act="wipesi">Sí, eliminar todo</button><button class="line" id="wipe-no" data-act="wipeno">Cancelar</button>`:`<button class="line no" id="wipe-b" data-act="wipe">Limpiar la lista de ${esc(h.name)}</button>`}</div>`:'')}
 function vBas(){const x=ids().filter(i=>P(i).basic);
   return ask(x)+top(x,R.b)+`<p class="tip">Lo que siempre tiene que haber. Cuando algo se acaba, tocá la casa donde falta. El lápiz es para poner la marca.</p>`+secs(x.filter(i=>i!==last),R.b)}
 const listsOf=t=>[...S.lists].filter(([,l])=>l.place===t).map(([id,l])=>({...l,id})).sort(by('order')),wOf=l=>[...S.wishes].filter(([,w])=>w.list===l).sort((a,b)=>by('at')(a[1],b[1])).map(x=>x[0]);
@@ -308,7 +311,7 @@ function commit(){if(!ed||!$('edit'))return;const {t,i}=ed,v=k=>$('f-'+k)?.value
   if(t==='w'&&S.wishes.has(i)){const w=S.wishes.get(i);diff('wishes/'+i,w,{note:v('note'),name:v('name')||w.name})}
   if(t==='l'&&S.lists.has(i)){const l=S.lists.get(i);diff('lists/'+i,l,{name:v('name')||l.name})}
   save(ops)}
-let dest=false;
+let dest=false,limpiar='';
 $('view').addEventListener('input',e=>{if('draft'in e.target.dataset)draft[e.target.id]=e.target.value});
 $('view').addEventListener('change',e=>{const t=e.target,{qty,i}=t.dataset;
   if(qty){const c=qty==='m'?'marks/'+mid(i):'wishes/'+i,o=now(c);if(o&&(o.qty||'')!==t.value.trim())save([[c,{...o,qty:t.value.trim()}]])}else if(t.closest('#edit'))commit()});
@@ -316,7 +319,7 @@ $('view').addEventListener('focusout',e=>{if(/^(INPUT|SELECT)$/.test(e.target.ta
 $('view').addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('input'))return;if(e.target.closest('#edit')){e.preventDefault();shut()}else if(e.target.dataset.qty){e.preventDefault();e.target.blur()}});
 $('view').addEventListener('toggle',e=>{const {id,open}=e.target;if(id==='x-done')open?seen.delete(id):seen.add(id);if(id==='x-menu')open?seen.add(id):seen.delete(id)},true);
 const shut=()=>{commit();ed=null;last='';must=true;draw()};
-document.querySelector('header').onclick=e=>{const b=e.target.closest('button');if(!b||b.closest('form'))return;commit();
+document.querySelector('header').onclick=e=>{const b=e.target.closest('button');if(!b||b.closest('form'))return;commit();limpiar='';
   if(b.id==='mode')vac=!vac;else if(b.dataset.tab)tab=b.dataset.tab;else if(b.dataset.trip==='+'){dest=!dest;draw();if(dest)setTimeout(()=>$('d-name').focus(),80);return}else if(b.dataset.trip)trip=b.dataset.trip;else return;
   dest=false;ed=null;last='';must=true;keep();draw();scrollTo(0,0)};
 $('dform').onsubmit=async e=>{e.preventDefault();const n=$('d-name').value.trim();if(!n||!ready())return;const had=trips().find(p=>key(p.name)===key(n));let id=had?.id;
@@ -325,7 +328,7 @@ $('dform').onsubmit=async e=>{e.preventDefault();const n=$('d-name').value.trim(
 $('view').addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=f.querySelector('input'),txt=inp.value,l=f.dataset.list;if(!txt.trim())return;commit();ed=null;delete draft[inp.id];must=true;
   if(!l)return save([['lists/'+rnd(),{place:trip,name:txt.trim(),order:Date.now()}]],txt.trim()+': lista creada');
   const x=parse(txt);save(x.map((o,k)=>['wishes/'+rnd(),{list:l,name:o.name,qty:o.qty,note:'',done:false,at:Date.now()+k}]),x.length===1?`${x[0].name}: en ${S.lists.get(l).name}`:`${x.length} agregados a ${S.lists.get(l).name}`)});
-$('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit'&&b.closest('form'))return;const d=b.dataset,{i,act}=d;
+$('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit'&&b.closest('form'))return;const d=b.dataset,{i,act}=d,seguro=limpiar===tab;limpiar='';
   must=true;
   if(d.ed){const same=isEd(d.ed,i);commit();ed=same?null:{t:d.ed,i};if(same)last='';draw();if(!same)setTimeout(()=>$('edit')?.querySelector('input')?.focus({preventScroll:true}),80);return}
   if(act==='ok')return shut();
@@ -342,6 +345,8 @@ $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit
   if(act==='fquitar'){const [path,o]=dueno(ed);return save([[path,{...o,foto:''}]],'Foto quitada: '+o.name)}
   if(act==='menu'){const x=toAdd();return save(x.flatMap(i=>add(i,tab)),`${x.length} productos agregados`)}
   if(act==='all'){ed=null;last='';const x=ids().filter(i=>need(i));return save(x.map(buy),`${x.length} comprados`)}
+  if(act==='wipe'){ed=null;limpiar=tab;draw();return setTimeout(()=>$('wipe')?.scrollIntoView({block:'center'}),80)}
+  if(act==='wipesi'){if(!seguro)return draw();ed=null;last='';save([...S.marks].filter(([,m])=>m.place===tab).map(([k])=>['marks/'+k,null]));return toast('Lista de '+S.places.get(tab).name+' vacía')}
   if(act==='off'){ed=null;last='';return save([['marks/'+mid(c),null]],P(c).name+': sacado de Comprar')}
   if(act==='gone'){ed=null;last='';const p=P(c);return save([['items/'+c,{...p,basic:false,gone:true}],...[...S.marks].filter(([,m])=>m.pid===c).map(([k])=>['marks/'+k,null])],p.name+': eliminado')}
   if(act==='wdel'){ed=null;return save([['wishes/'+c,null]],S.wishes.get(c).name+': eliminado')}
