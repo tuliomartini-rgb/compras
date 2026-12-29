@@ -89,7 +89,10 @@ h1{font-size:28px}
 .lh h2{flex:1;background:none;margin:0;padding:10px 0;position:static}
 .lh+.edit{background:var(--band);margin-inline:-16px;padding-inline:16px}
 .in2{display:flex;gap:8px;padding-top:12px}.in2.new{margin-top:34px;border-top:1px solid var(--line);padding-top:22px}.in2 button{flex:none;min-height:50px}
-#mas{margin:12px 0 14px}#mas button{flex:1;font-size:16px;font-weight:500;padding:0 6px}
+header .tt{display:flex;align-items:center;justify-content:space-between;gap:10px}header h1{font-size:23px}
+#mas{display:flex;flex:none;gap:6px}#mas button{font-size:15px;font-weight:500;padding:0 10px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--acc)}
+#mas button[aria-pressed=true],#todo button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+#todo{margin:14px 0}#todo button{display:block;width:100%;text-align:start;padding:8px 14px;border:1px solid var(--line);background:var(--bg)}#todo small{display:block;font-size:14px;font-weight:400;color:var(--soft)}#todo [aria-pressed=true] small{color:inherit}
 .tres .row{flex-wrap:wrap}.tres .to{flex:1 0 100%;padding-bottom:10px}.tres .to .ch{flex:1}
 .pick.van{margin:12px 0 0}
 label.row{cursor:pointer;gap:12px}label.row input{width:24px;height:24px;flex:none;accent-color:var(--acc)}
@@ -113,9 +116,9 @@ main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
 </head>
 <body>
 <header><div class="in">
-<h1 id="title">Lista de compras</h1>
-<nav id="tabs" aria-label="Lugares"></nav>
-<div class="pick" id="mas" role="group" aria-label="Más secciones" hidden></div>
+<div class="tt"><h1 id="title">Lista de compras</h1><div id="mas" role="group" aria-label="Menú y viajes" hidden></div></div>
+<nav id="tabs" aria-label="Listas de compras"></nav>
+<div id="todo" hidden></div>
 </div></header>
 <main class="in">
 <p id="msg" role="status">Cargando la lista…</p>
@@ -251,7 +254,7 @@ $('add').onsubmit=async e=>{e.preventDefault();const txt=$('new').value,l=parse(
     if(!id){const k=key(name).slice(0,80);id=k&&!raw(k)?k:(k||'p')+'-'+rnd();p={name,sec:guess(name),desc:'',basic:bas};ops.set('items/'+id,p)}
     else if(p.gone||bas&&!p.basic){p={...p,gone:false,basic:bas||(!p.gone&&p.basic)};ops.set('items/'+id,p)}
     if(!bas)for(const [a,b] of add(id,tab,need(id)?{qty:qty||M(id).qty,note:M(id).note||''}:{qty}))if(!ops.has(a))ops.set(a,b)}
-  const to=bas?'Básicos':S.places.get(tab).name,sec=secx(tab).find(s=>s[0]===p.sec)?.[1];
+  const to=bas?'Productos':S.places.get(tab).name,sec=secx(tab).find(s=>s[0]===p.sec)?.[1];
   $('new').value='';last=l.length===1?id:'';ed=null;must=true;
   if(!await save([...ops],l.length===1?`${l[0].name}: en ${to}${sec?', '+sec:''}`:`${l.length} productos agregados a ${to}`)&&!$('new').value)$('new').value=txt};
 
@@ -269,8 +272,8 @@ const secSel=i=>`<label>Sección<select id="f-sec">${secOf(i)?'':'<option value=
 const qf=(k,i,v,n,ph='Cant.')=>`<input class="qty" id="q-${k}-${esc(i)}" data-qty="${k}" data-i="${esc(i)}" maxlength="40" autocomplete="off" placeholder="${esc(ph)}" value="${esc(v)}" aria-label="${esc('Cantidad de '+n)}">`;
 const sub=(p,...x)=>[[p.tienda,p.desc].filter(Boolean).join(' · '),...x],tienda=p=>fld('f-tienda','Tienda',p.tienda,'Opcional, por ejemplo Costco',60);
 const R={
- b:i=>{const p=P(i);return li(isEd('b',i),mini('b-'+i,p)+nm('b',i,p.name,[p.desc])+pencil('b',i,p.name)+`<span class="to">${homes().map(h=>`<button class="ch${need(i,h.id)?' on':''}" id="b-${h.id}-${esc(i)}" data-out="${h.id}" data-i="${esc(i)}" aria-pressed="${need(i,h.id)}" aria-label="${esc((need(i,h.id)?'Sacar de ':'Agregar a ')+h.name+': '+p.name)}">${need(i,h.id)?'✓ ':'+'}${esc(h.name)}</button>`).join('')}</span>`,()=>fld('f-desc','Marca y detalle',p.desc,'Marca, tipo, tamaño')+fld('f-name','Nombre',p.name,'',80)+secSel(i)+foto(p)+'<button class="line" data-act="gone">Eliminar de Básicos</button>','b-'+i,p)},
- c:i=>{const p=P(i),m=M(i);return li(isEd('c',i),`<button class="tick" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name)}">${tick}</button>`+mini('c-'+i,p)+nm('c',i,p.name,sub(p,m.note))+pencil('c',i,p.name)+qf('m',i,m.qty,p.name),()=>fld('f-note','Comentario para esta compra',m.note||'','Por ejemplo, para el sábado')+fld('f-desc','Marca y detalle',p.desc,'Queda guardado para siempre')+(sp(i)?tienda(p):secSel(i))+foto(p)+`${sp(i)?'':`<label class="ck"><input type="checkbox" id="f-basic"${p.basic?' checked':''}>Está en Básicos</label>`}<button class="line" data-act="off">Sacar de Comprar</button>`,'c-'+i,p)},
+ b:i=>{const p=P(i);return li(isEd('b',i),mini('b-'+i,p)+nm('b',i,p.name,[p.desc])+pencil('b',i,p.name)+`<span class="to">${homes().map(h=>`<button class="ch${need(i,h.id)?' on':''}" id="b-${h.id}-${esc(i)}" data-out="${h.id}" data-i="${esc(i)}" aria-pressed="${need(i,h.id)}" aria-label="${esc((need(i,h.id)?'Sacar de ':'Agregar a ')+h.name+': '+p.name)}">${need(i,h.id)?'✓ ':'+'}${esc(h.name)}</button>`).join('')}</span>`,()=>fld('f-desc','Marca y detalle',p.desc,'Marca, tipo, tamaño')+fld('f-name','Nombre',p.name,'',80)+secSel(i)+foto(p)+'<button class="line" data-act="gone">Eliminar de Productos</button>','b-'+i,p)},
+ c:i=>{const p=P(i),m=M(i);return li(isEd('c',i),`<button class="tick" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name)}">${tick}</button>`+mini('c-'+i,p)+nm('c',i,p.name,sub(p,m.note))+pencil('c',i,p.name)+qf('m',i,m.qty,p.name),()=>fld('f-note','Comentario para esta compra',m.note||'','Por ejemplo, para el sábado')+fld('f-desc','Marca y detalle',p.desc,'Queda guardado para siempre')+(sp(i)?tienda(p):secSel(i))+foto(p)+`${sp(i)?'':`<label class="ck"><input type="checkbox" id="f-basic"${p.basic?' checked':''}>Guardar en Productos</label>`}<button class="line" data-act="off">Sacar de Comprar</button>`,'c-'+i,p)},
  e:i=>{const p=P(i),h=donde(i),on=need(i,h);return li(isEd('e',i),mini('e-'+i,p)+nm('e',i,p.name,sub(p))+pencil('e',i,p.name)+(S.places.get(h).kind==='activo'?`<span class="to"><button class="ch${on?' on':''}" id="b-${h}-${esc(i)}" data-out="${h}" data-i="${esc(i)}" aria-pressed="${on}">${on?'✓ En la lista':'Agregar'}</button></span>`:''),()=>fld('f-desc','Marca y detalle',p.desc,'Marca, tipo, tamaño')+fld('f-name','Nombre',p.name,'',80)+tienda(p)+foto(p)+'<button class="line" data-act="gone">Eliminar de Especiales</button>','e-'+i,p)}
 };
 const ask=x=>x.filter(i=>!secOf(i)).map(i=>`<div class="ask"><p>¿En qué sección va <b>${esc(P(i).name)}</b>?</p><div class="chips">${SECS.map(([s,l])=>`<button class="ch" id="a-${s}-${esc(i)}" data-sec="${s}" data-i="${esc(i)}">${l}</button>`).join('')}</div></div>`).join('');
@@ -279,14 +282,14 @@ const secs=(x,row)=>secx(tab).map(([s,l])=>{const y=inSec(x,s);return y.length?`
 const top=(x,row)=>x.includes(last)&&secOf(last)?`<ul class="last">${row(last)}</ul>`:'';
 function vCasa(){const h=S.places.get(tab),n=ids().filter(i=>need(i)),b=ids().filter(bought);
   return ask(n)+top(n,R.c)
-  +(n.length?'<p class="tip">Tocá el círculo cuando lo compres. El lápiz es para comentarios y marca.</p>':`<p class="empty">No falta nada en ${esc(h.name)}. Cuando algo se acabe, sumalo desde Básicos.</p>`)
+  +(n.length?'<p class="tip">Tocá el círculo cuando lo compres. El lápiz es para comentarios y marca.</p>':`<p class="empty">No falta nada en ${esc(h.name)}. Cuando algo se acabe, sumalo desde Productos.</p>`)
   +secs(n.filter(i=>i!==last),R.c)
   +(b.length?`<details class="blk" id="x-done"${seen.has('x-done')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')
   +(h.kind==='activo'?`<details class="blk" id="x-esp"${seen.has('x-esp')?'':' open'}><summary>Especiales de ${esc(h.name)}</summary>${vEsp(tab)}</details>`:'')
   +(n.length?'<div class="acts end"><button class="line" data-act="copy">Copiar para Notas</button><button class="line" data-act="all">Ya compré todo</button></div>':'')
   +(n.length||b.length?`<div class="wipe" id="wipe">${limpiar===tab?`<p role="alert"><b>Se va a eliminar todo el contenido de la lista de ${esc(h.name)}</b>, lo pendiente y lo comprado. No se puede revertir.</p><button class="go si" id="wipe-si" data-act="wipesi">Sí, eliminar todo</button><button class="line" id="wipe-no" data-act="wipeno">Cancelar</button>`:`<button class="line no" id="wipe-b" data-act="wipe">Limpiar la lista de ${esc(h.name)}</button>`}</div>`:'')}
 function vBas(){const x=ids().filter(i=>P(i).basic);
-  return ask(x)+top(x,R.b)+`<p class="tip">Lo que siempre tiene que haber. Cuando algo se acaba, tocá el lugar donde falta. El lápiz es para poner la marca.</p>`+secs(x.filter(i=>i!==last),R.b)}
+  return ask(x)+top(x,R.b)+`<p class="tip">Cuando algo se acaba, tocá el lugar donde falta. El lápiz es para poner la marca.</p>`+secs(x.filter(i=>i!==last),R.b)}
 const campo=(id,data,ph,b,max)=>`<form class="in2${data==='nuevo'?' new':''}" data-f="${esc(data)}"><input id="${id}" data-draft maxlength="${max}" autocomplete="off" enterkeyhint="done" aria-label="${esc(ph)}" placeholder="${esc(ph)}" value="${esc(draft[id])}"><button class="line">${b}</button></form>`;
 const vEsp=t=>`<p class="tip">Lo que solo compran ahí. Queda guardado para el próximo viaje.</p><ul>${espDe(t).map(R.e).join('')}</ul>`+campo('w-'+t,t,'Nuevo especial de '+S.places.get(t).name,'Guardar',200);
 // Menú: viene todo marcado, salvo lo que ya se compró desde que se cargó ese menú.
@@ -303,7 +306,7 @@ function vMenu(){if(!menu())return'<p class="empty">Todavía no hay un menú car
   +(n?`<div class="fijo"><button class="go" data-act="menu">Agregar ${n} a ${esc(to)}</button></div>`:'')}
 let abierto='';
 function vViajes(){const a=kind('activo')[0];
-  return`<p class="tip">${a?`${esc(a.name)} está activo. Para activar otro viaje, primero desactivalo.`:'Al activar un viaje, su lista aparece arriba junto a las casas y su botón se suma en Básicos.'}</p>`
+  return`<p class="tip">${a?`${esc(a.name)} está activo. Para activar otro viaje, primero desactivalo.`:'Al activar un viaje, su lista aparece arriba junto a las casas y su botón se suma en Productos.'}</p>`
   +trips().map(t=>{const on=t.kind==='activo',n=espDe(t.id).length;return`<section class="viaje"><div class="lh"><h2>${esc(t.name)}</h2>${on?`<button class="ch" id="o-${esc(t.id)}" data-off="${esc(t.id)}">Desactivar</button>`:a?'':`<button class="ch on" id="o-${esc(t.id)}" data-on="${esc(t.id)}">Activar</button>`}</div>`
    +(limpiar==='off'&&on?`<div class="wipe" id="wipe"><p role="alert"><b>Se va a ocultar la lista de ${esc(t.name)} y a vaciar sus compras.</b> No se puede revertir. Los especiales quedan guardados para el próximo viaje.</p><button class="go si" data-act="offsi">Sí, desactivar</button><button class="line" data-act="wipeno">Cancelar</button></div>`:'')
    +`<button class="line" id="s-${esc(t.id)}" data-ab="${esc(t.id)}" aria-expanded="${abierto===t.id}">${abierto===t.id?'Cerrar especiales':`Especiales${n?` (${n})`:''}`}</button>${abierto===t.id?vEsp(t.id):''}</section>`}).join('')
@@ -312,16 +315,16 @@ function vViajes(){const a=kind('activo')[0];
 // Mientras alguien escribe en un campo de la lista, no se vuelve a dibujar, salvo que toque otra cosa (must).
 const typing=()=>document.activeElement?.closest?.('#view')&&/^(INPUT|SELECT)$/.test(document.activeElement.tagName)&&document.activeElement.type!=='checkbox';
 const set=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
-const OTRAS=[['basicos','Básicos'],['menu','Menú'],['viajes','Viajes']];
+const OTRAS=[['basicos','Productos'],['menu','Menú'],['viajes','Viajes']];
 function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
   if(!loaded||!must&&typing())return;
   const H=homes();if(!H.length)return note('Todavía no hay casas cargadas.');
   if(!OTRAS.some(o=>o[0]===tab)&&!H.some(h=>h.id===tab))tab=H[0].id;
   const f=document.activeElement?.id;
-  const casa=S.places.has(tab);$('tabs').hidden=$('mas').hidden=false;$('add').hidden=!casa&&tab!=='basicos';$('view').className=tab==='basicos'&&H.length>2?'tres':'';
+  const casa=S.places.has(tab);$('tabs').hidden=$('mas').hidden=$('todo').hidden=false;$('add').hidden=!casa&&tab!=='basicos';$('view').className=tab==='basicos'&&H.length>2?'tres':'';
   const bot=(id,name,n)=>`<button id="t-${esc(id)}" data-tab="${esc(id)}"${id===tab?' aria-current="page" aria-pressed="true"':''}>${esc(name)}${n?` <b>${n}</b>`:''}</button>`;
-  set($('tabs'),H.map(h=>bot(h.id,h.name,ids().filter(i=>need(i,h.id)).length)).join(''));set($('mas'),OTRAS.map(o=>bot(...o)).join(''));
-  $('new').placeholder=casa?`Agregar a ${S.places.get(tab).name}`:'Agregar un básico';
+  set($('tabs'),H.map(h=>bot(h.id,h.name,ids().filter(i=>need(i,h.id)).length)).join(''));set($('mas'),OTRAS.slice(1).map(o=>bot(...o)).join(''));set($('todo'),bot(...OTRAS[0]).replace('</button>','<small>La lista maestra para todas las casas</small></button>'));
+  $('new').placeholder=casa?`Agregar a ${S.places.get(tab).name}`:'Agregar un producto';
   const h=casa?vCasa():{basicos:vBas,menu:vMenu,viajes:vViajes}[tab]();
   // Con must se redibuja aunque el texto sea igual, para borrar lo escrito a medias en un campo ya enviado.
   if(h!==shown||must){shown=h;$('view').innerHTML=h;
@@ -389,7 +392,7 @@ $('c-ok').onclick=()=>$('copy').close();
 
 const note=t=>{$('msg').textContent=t;$('msg').hidden=!t};
 const net=t=>{$('net').textContent=t;$('net').hidden=!t};
-function lock(t){note(t||'');net('');loaded=false;$('add').hidden=true;$('view').innerHTML='';$('tabs').hidden=$('mas').hidden=true;$('llave').hidden=false}
+function lock(t){note(t||'');net('');loaded=false;$('add').hidden=true;$('view').innerHTML='';$('tabs').hidden=$('mas').hidden=$('todo').hidden=true;$('llave').hidden=false}
 $('llave').onsubmit=e=>{e.preventDefault();const k=$('k-in').value.trim().replace(/^.*#k=/,'');if(k){location.hash='k='+encodeURIComponent(k);location.reload()}};
 addEventListener('hashchange',()=>location.reload());
 if(!CLAVE)lock();else{
