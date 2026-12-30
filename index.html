@@ -109,7 +109,10 @@ label.row{cursor:pointer;gap:12px}label.row input{width:24px;height:24px;flex:no
 @media(max-width:350px){.to{flex-direction:column}}
 /* Reglas: lleno = la acción principal, una por pantalla. Borde = acción secundaria. Tono suave = dónde estás o qué está elegido. Texto sin borde = información. */
 :root{--bar:calc(66px + env(safe-area-inset-bottom));--tono:color-mix(in srgb,var(--acc) 17%,var(--bg))}
-html{background:var(--band)}body{background:var(--bg);min-height:100dvh}
+html{background:var(--band);overscroll-behavior-y:contain}
+#pull{height:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;gap:10px;color:var(--soft);font-size:15px}#pull>*{margin-bottom:14px}#pull.fin{transition:height .2s}
+#pull i{width:20px;height:20px;border:2.5px solid var(--line);border-top-color:var(--acc);border-radius:50%}#pull.va i{animation:gira .8s linear infinite}#pull.ok i{display:none}@keyframes gira{to{transform:rotate(1turn)}}
+body{background:var(--bg);min-height:100dvh}
 header{position:sticky;top:0;z-index:3;padding:max(24px,env(safe-area-inset-top)) 0 12px}
 .tt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}header h1{font-size:25px}#n-s{flex:none;min-height:40px;padding:0 12px;font-size:15px;background:var(--bg)}#sub{margin:2px 0 0;color:var(--soft);font-size:15px}
 #tabs{margin-top:10px;gap:8px}#tabs button{flex:1;min-height:44px;border:1px solid var(--soft);border-radius:22px;background:var(--bg);color:var(--ink);font-weight:500}
@@ -138,6 +141,7 @@ h2,h3{color:var(--ink)}h2{top:var(--cab,0px);font-size:19px}.sup h2{font-size:19
 <nav id="tabs" aria-label="Listas de compras"></nav>
 </div></header>
 <main class="in">
+<div id="pull" role="status"><i></i><span></span></div>
 <p id="msg" role="status">Cargando la lista…</p>
 <p id="net" role="status" hidden></p>
 <form id="llave" hidden><p>Esta lista es privada. Abrí el link completo que te compartieron o pegá la clave.</p><input id="k-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Clave" placeholder="Clave"><button class="go">Entrar</button></form>
@@ -231,6 +235,22 @@ async function sync(){
 const next=ms=>{clearTimeout(timer);timer=setTimeout(()=>document.hidden&&!cola.length?0:sync(),ms)};
 const wake=()=>{if(!document.hidden){fails=0;sync()}};
 addEventListener('visibilitychange',wake);addEventListener('online',wake);addEventListener('pageshow',wake);
+// Deslizar hacia abajo desde arriba de todo: guarda lo pendiente, trae los cambios y, si hay una versión nueva de la página, la abre.
+const tira=(px,t,c='')=>{const p=$('pull');p.style.height=px+'px';p.className=c;if(t!==undefined)p.lastElementChild.textContent=t};
+const pausa=ms=>new Promise(r=>setTimeout(r,ms));
+let y0=null,x0=0,jalon=0,refrescando=false;
+async function refrescar(){
+  refrescando=true;tira(48,'Actualizando…','fin va');const minimo=pausa(500);
+  for(let i=0;busy&&i<150;i++)await pausa(200);
+  fails=0;await sync();await minimo;const bien=!fails&&!busy;
+  if(bien&&!cola.length&&!pl&&!ed)try{const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});if(r.ok&&Date.parse(r.headers.get('last-modified'))-Date.parse(document.lastModified)>2000)return location.reload()}catch{}
+  tira(48,bien?'Actualizado':'Sin conexión','fin ok');await pausa(800);tira(0,undefined,'fin');refrescando=false}
+addEventListener('touchstart',e=>{jalon=0;y0=loaded&&!refrescando&&e.touches.length===1&&scrollY<=0&&!e.target.closest('dialog,textarea,select,#bar,#toast')?e.touches[0].clientY:null;x0=e.touches[0].clientX},{passive:true});
+addEventListener('touchmove',e=>{if(y0===null)return;const d=e.touches[0].clientY-y0;
+  if(!jalon&&(d<-4||scrollY>0||Math.abs(e.touches[0].clientX-x0)>Math.abs(d)+4))return y0=null;
+  if(d<8&&!jalon)return;if(e.cancelable)e.preventDefault();jalon=Math.max(1,Math.min(90,d*.45));tira(jalon,jalon>=56?'Soltá para actualizar':'Deslizá para actualizar')},{passive:false});
+const suelta=e=>{if(y0===null)return;y0=null;if(e.type==='touchend'&&jalon>=56)refrescar();else if(jalon)tira(0,undefined,'fin')};
+addEventListener('touchend',suelta);addEventListener('touchcancel',suelta);
 async function save(ops,text){
   if(!ready()||!ops.length)return false;
   const back=ops.filter(([p])=>!p.startsWith('fotos/')).map(([p])=>[p,now(p)]);
