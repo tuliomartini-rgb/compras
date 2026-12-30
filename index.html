@@ -461,9 +461,9 @@ const secSel=i=>`<label>Sección<select id="f-sec">${secOf(i)?'':'<option value=
 const qf=(k,i,v,n,ph='Cant.')=>`<input class="qty" id="q-${k}-${esc(i)}" data-qty="${k}" data-i="${esc(i)}" maxlength="40" autocomplete="off" placeholder="${esc(ph)}" value="${esc(v)}" aria-label="${esc('Cantidad de '+n)}">`;
 const sub=(p,...x)=>[[p.tienda,p.desc].filter(Boolean).join(' · '),...x],tienda=p=>fld('f-tienda','Tienda',p.tienda,'Opcional, por ejemplo Costco',60);
 const R={
- b:i=>{const p=P(i);return li(isEd('b',i),mini('b-'+i,p)+nm('b',i,p.name,[p.desc])+pencil('b',i,p.name)+`<span class="to">${homes().map(h=>`<button class="ch${need(i,h.id)?' on':''}" id="b-${h.id}-${esc(i)}" data-out="${h.id}" data-i="${esc(i)}" aria-pressed="${need(i,h.id)}" aria-label="${esc((need(i,h.id)?'Sacar de ':'Agregar a ')+h.name+': '+p.name)}">${need(i,h.id)?'✓ ':'+'}${esc(h.name)}</button>`).join('')}</span>`,()=>fld('f-desc','Marca y detalle',p.desc,'Marca, tipo, tamaño')+fld('f-name','Nombre',p.name,'',80)+secSel(i)+foto(p)+'<button class="line" data-act="gone">Eliminar de Productos</button>','b-'+i,p)},
- c:i=>{const p=P(i),m=M(i);return li(isEd('c',i),`<button class="tick" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name)}">${tick}</button>`+mini('c-'+i,p)+nm('c',i,p.name,sub(p,m.note))+pencil('c',i,p.name)+qf('m',i,m.qty,p.name),()=>fld('f-note','Comentario para esta compra',m.note||'','Por ejemplo, para el sábado')+fld('f-desc','Marca y detalle',p.desc,'Queda guardado para siempre')+(sp(i)?tienda(p):secSel(i))+foto(p)+`${sp(i)?'':`<label class="ck"><input type="checkbox" id="f-basic"${p.basic?' checked':''}>Guardar en Productos</label>`}<button class="line" data-act="off">Sacar de Comprar</button>`,'c-'+i,p)},
- e:i=>{const p=P(i),h=donde(i),on=need(i,h);return li(isEd('e',i),mini('e-'+i,p)+nm('e',i,p.name,sub(p))+pencil('e',i,p.name)+(S.places.get(h).kind==='activo'?`<span class="to"><button class="ch${on?' on':''}" id="b-${h}-${esc(i)}" data-out="${h}" data-i="${esc(i)}" aria-pressed="${on}">${on?'✓ En la lista':'Agregar'}</button></span>`:''),()=>fld('f-desc','Marca y detalle',p.desc,'Marca, tipo, tamaño')+fld('f-name','Nombre',p.name,'',80)+tienda(p)+foto(p)+'<button class="line" data-act="gone">Eliminar de Especiales</button>','e-'+i,p)}
+ b:i=>{const p=P(i);return li(isEd('b',i),mini('b-'+i,p)+nm('b',i,p.name,[p.desc])+pencil('b',i,p.name)+`<span class="to">${homes().map(h=>`<button class="ch${need(i,h.id)?' on':''}" id="b-${h.id}-${esc(i)}" data-out="${h.id}" data-i="${esc(i)}" aria-pressed="${need(i,h.id)}" aria-label="${esc((need(i,h.id)?'Sacar de ':'Agregar a ')+h.name+': '+p.name)}">${need(i,h.id)?'✓ ':'+'}${esc(h.name)}</button>`).join('')}</span>`,()=>fld('f-name','Nombre',p.name,'',80)+fld('f-desc','Marca y detalle',p.desc,'Marca, tipo, tamaño')+secSel(i)+foto(p)+'<button class="line" data-act="gone">Eliminar de Productos</button>','b-'+i,p)},
+ c:i=>{const p=P(i),m=M(i);return li(isEd('c',i),`<button class="tick" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name)}">${tick}</button>`+mini('c-'+i,p)+nm('c',i,p.name,sub(p,m.note))+pencil('c',i,p.name)+qf('m',i,m.qty,p.name),()=>fld('f-name','Nombre (cambia en todas las listas)',p.name,'',80)+fld('f-note','Comentario para esta compra',m.note||'','Por ejemplo, para el sábado')+fld('f-desc','Marca y detalle',p.desc,'Queda guardado para siempre')+(sp(i)?tienda(p):secSel(i))+foto(p)+`${sp(i)?'':`<label class="ck"><input type="checkbox" id="f-basic"${p.basic?' checked':''}>Guardar en Productos</label>`}<button class="line" data-act="off">Sacar de Comprar</button>`,'c-'+i,p)},
+ e:i=>{const p=P(i),h=donde(i),on=need(i,h);return li(isEd('e',i),mini('e-'+i,p)+nm('e',i,p.name,sub(p))+pencil('e',i,p.name)+(S.places.get(h).kind==='activo'?`<span class="to"><button class="ch${on?' on':''}" id="b-${h}-${esc(i)}" data-out="${h}" data-i="${esc(i)}" aria-pressed="${on}">${on?'✓ En la lista':'Agregar'}</button></span>`:''),()=>fld('f-name','Nombre',p.name,'',80)+fld('f-desc','Marca y detalle',p.desc,'Marca, tipo, tamaño')+tienda(p)+foto(p)+'<button class="line" data-act="gone">Eliminar de Especiales</button>','e-'+i,p)}
 };
 const ask=x=>x.filter(i=>!secOf(i)).map(i=>`<div class="ask"><p>¿En qué sección va <b>${esc(P(i).name)}</b>?</p><div class="chips">${SECS.map(([s,l])=>`<button class="ch" id="a-${s}-${esc(i)}" data-sec="${s}" data-i="${esc(i)}">${l}</button>`).join('')}</div></div>`).join('');
 const secx=t=>[['esp','Especiales de '+(S.places.get(t)?.name||'')],...SECS];
@@ -471,7 +471,7 @@ const secs=(x,row)=>secx(tab).map(([s,l])=>{const y=inSec(x,s);return y.length?`
 const top=(x,row)=>x.includes(last)&&secOf(last)?`<ul class="last">${row(last)}</ul>`:'';
 function vCasa(){const h=S.places.get(tab),n=ids().filter(i=>need(i)),b=ids().filter(bought);
   return ask(n)+top(n,R.c)
-  +(n.length?'<p class="tip">Tocá el círculo cuando lo compres. El lápiz es para comentarios y marca.</p>':`<p class="empty">No falta nada en ${esc(h.name)}. Cuando algo se acabe, sumalo desde Productos.</p>`)
+  +(n.length?'<p class="tip">Tocá el círculo cuando lo compres. El lápiz es para cambiar el nombre, la marca o el comentario.</p>':`<p class="empty">No falta nada en ${esc(h.name)}. Cuando algo se acabe, sumalo desde Productos.</p>`)
   +secs(n.filter(i=>i!==last),R.c)
   +(b.length?`<details class="blk" id="x-done"${seen.has('x-done')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')
   +(h.kind==='activo'?`<details class="blk" id="x-esp"${seen.has('x-esp')?'':' open'}><summary>Especiales de ${esc(h.name)}</summary>${vEsp(tab)}</details>`:'')
@@ -535,12 +535,15 @@ function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
 function commit(){if(!ed||!$('edit'))return;const {t,i}=ed,v=k=>$('f-'+k)?.value.trim(),ops=[];
   const diff=(path,o,n)=>{if(Object.keys(n).some(k=>(n[k]??'')!==(o[k]??'')))ops.push([path,{...o,...n}])};
   const p=P(i);if(!p)return;
+  // Cambiar el nombre no crea otro producto: conserva id, foto y listas. Si ya hay otro igual, no se cambia.
+  let name=v('name')||p.name;const otro=key(name)!==key(p.name)&&ids().find(x=>x!==i&&sp(x)===''===(sp(i)==='')&&(!sp(i)||donde(x)===donde(i))&&key(P(x).name)===key(name));
+  if(otro){name=p.name;$('f-name').value=name}
   if(t==='c'&&M(i))diff('marks/'+mid(i),M(i),{note:v('note')});
   if(sp(i)){const w=S.wishes.get(sp(i)),t0=donde(i),ti=v('tienda');let l=w.list;
     if(ti!==p.tienda){l=listsOf(t0).find(x=>fold(x.name)===fold(ti))?.id;if(!l){l=rnd();ops.push(['lists/'+l,{place:t0,name:ti,order:Date.now()}])}}
-    diff('wishes/'+sp(i),w,{note:v('desc'),name:v('name')||w.name,list:l})}
-  else{const n={desc:v('desc'),sec:v('sec')};if(t==='b')n.name=v('name')||p.name;else n.basic=$('f-basic').checked;diff('items/'+i,p,n)}
-  save(ops)}
+    diff('wishes/'+sp(i),w,{note:v('desc'),name,list:l})}
+  else{const n={name,desc:v('desc'),sec:v('sec')};if(t==='c')n.basic=$('f-basic').checked;diff('items/'+i,p,n)}
+  save(ops);if(otro)toast(`Ya existe “${P(otro).name}”. No cambié el nombre.`)}
 let limpiar='';
 $('view').addEventListener('input',e=>{if('draft'in e.target.dataset)draft[e.target.id]=e.target.value;if(e.target.id==='mo-n'){const p=document.querySelector('.fijo'),ig=igualMod();if(p)p.innerHTML=(ig?`<p>Ya existe “${esc(ig.name)}”. Se va a reemplazar.</p>`:'')+`<button class="go" data-act="mguardarsi">${ig?'Reemplazar modelo':'Guardar modelo'} (${marcados().length})</button>`}});
 $('view').addEventListener('change',e=>{const t=e.target,{qty,i,mc}=t.dataset;
@@ -567,7 +570,7 @@ $('view').addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=
   save(ops,`${x.length===1?x[0].name:x.length+' productos'}: en Especiales de ${S.places.get(t).name}${n?', '+n:''}`)});
 $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit'&&b.closest('form'))return;const d=b.dataset,{i,act}=d,seguro=limpiar;conf='';limpiar='';
   must=true;
-  if(d.ed){const same=isEd(d.ed,i);commit();ed=same?null:{t:d.ed,i};if(same)last='';draw();if(!same)setTimeout(()=>$('edit')?.querySelector('input')?.focus({preventScroll:true}),80);return}
+  if(d.ed){const same=isEd(d.ed,i);commit();ed=same?null:{t:d.ed,i};if(same)last='';draw();if(!same)setTimeout(()=>($('f-note')||$('f-name'))?.focus({preventScroll:true}),80);return}
   if(act==='ok')return shut();
   commit();
   if(d.sec!==undefined){const p=P(i);last=i;return save([['items/'+i,{...p,sec:d.sec}]],`${p.name}: ${SECS.find(s=>s[0]===d.sec)[1]}`)}
