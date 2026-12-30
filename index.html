@@ -370,7 +370,7 @@ function vModelos(){const to=S.places.get(tab).name,m=mo.id&&S.lists.get(mo.id);
     +(x.length?porSec(x,([i,q])=>`<li><div class="row"><span class="nm">${esc(P(i).name)}</span><input class="qty" id="mz-${esc(i)}" data-mz="${esc(i)}" maxlength="40" autocomplete="off" placeholder="Cant." value="${esc(q)}" aria-label="${esc('Cantidad de '+P(i).name)}"><button class="quita" id="mx-${esc(i)}" data-mx="${esc(i)}" aria-label="${esc('Quitar '+P(i).name)}">×</button></div></li>`):'<p class="empty">Este modelo está vacío. Sumá productos acá abajo.</p>')
     +campo('w-mas','mas','Agregar productos al modelo','Agregar',300)
     +`<details class="blk" id="x-elegir"${seen.has('x-elegir')?'':' open'}><summary>Elegir de Productos</summary>${porSec(ids().filter(i=>P(i).basic).map(i=>[i]),([i])=>`<li><label class="row"><input type="checkbox" id="mp-${esc(i)}" data-mp="${esc(i)}"${en.has(i)?' checked':''}><span class="nm">${esc(P(i).name)}</span></label></li>`)}</details>`
-    +`<div class="acts end"><button class="line no" data-act="mborrar">Eliminar modelo</button></div><div class="fijo"><button class="go" data-act="mlista">Listo</button></div>`}
+    +`${conf==='mborrar'?`<div class="wipe" role="alert"><p>¿Seguro que querés eliminar el modelo <b>${esc(m.name)}</b>, con ${cuantos(x.length)}? Lo que ya está en tus listas no cambia.</p><button class="go si" id="mb-si" data-act="mborrarsi">Sí, eliminar</button><button class="line" id="mb-no" data-act="cno">Cancelar</button></div>`:`<div class="acts end"><button class="line no" data-act="mborrar">Eliminar modelo</button></div><div class="fijo"><button class="go" data-act="mlista">Listo</button></div>`}`}
   const x=deModelo(mo.id),n=marcados().length;
   return`<h3>${esc(m.name)}</h3><p class="tip">Desmarcá lo que ya tienen en ${esc(to)}.</p>`+(x.length?porSec(x,marca):'<p class="empty">Este modelo está vacío. Editalo con el lápiz.</p>')
   +`<div class="acts end"><button class="line" data-act="mlista">Volver a Modelos</button></div>`+(n?sumarA(n,tab,'modelo'):'')}
@@ -387,7 +387,8 @@ function clicMod(d,act){
     const ig=igualMod(),m=ig?.id||rnd(),x=marcados(),va=new Set(x.map(e=>mid2(m,e[0]))),ops=ig?[...S.wishes].filter(([k,w])=>w.list===m&&!va.has('wishes/'+k)).map(([k])=>['wishes/'+k,null]):[['lists/'+m,{place:'~modelo',name:n,order:Date.now()}]];
     x.forEach(([i,q])=>{const r=itModelo(m,i,q);ops.push(r);if(!sp(i)&&!S.items.has(i))ops.push(['items/'+i,{...raw(i)}])});
     save(ops,`${ig?.name||n}: modelo guardado`);abrirMod({v:'lista'})}
-  else if(act==='mborrar'){const m=mo.id,n=S.lists.get(m).name;save([['lists/'+m,null],...[...S.wishes].filter(([,w])=>w.list===m).map(([k])=>['wishes/'+k,null])],n+': modelo eliminado');abrirMod({v:'lista'})}
+  else if(act==='mborrar'){conf=act;$('toast').hidden=true;draw()}
+  else if(act==='mborrarsi'){const m=mo.id,n=S.lists.get(m).name;save([['lists/'+m,null],...[...S.wishes].filter(([,w])=>w.list===m).map(([k])=>['wishes/'+k,null])],n+': modelo eliminado');abrirMod({v:'lista'})}
   else if(act==='modelosi'){const x=marcados(),ops=x.flatMap(([i,q])=>add(i,tab,{qty:q}));mo=null;last='';save(ops,`${cuantos(x.length)} ${x.length===1?'agregado':'agregados'} a ${S.places.get(tab).name}`);scrollTo(0,0)}
   else return false;
   return true}
