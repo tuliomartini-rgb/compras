@@ -125,7 +125,7 @@ main{padding-bottom:calc(var(--bar) + 90px)}
 h2,h3{color:var(--ink)}h2{top:var(--cab,0px);font-size:19px}.sup h2{font-size:19px}
 .line,.ch,.to .ch{color:var(--acc);border-color:var(--soft)}.pen{color:var(--acc)}.qty{border-color:var(--soft)}
 .lh .ch{color:var(--acc)}#undo{color:inherit}
-#toast{bottom:calc(var(--bar) + 10px)}body:has(.fijo) #toast{bottom:calc(var(--bar) + 78px)}body.sup #toast{bottom:calc(14px + env(safe-area-inset-bottom))}body.sup main{padding-bottom:110px}
+#toast{bottom:calc(var(--bar) + 10px)}body:has(.fijo) #toast{bottom:calc(var(--bar) + 78px)}body.sup #toast{bottom:calc(14px + env(safe-area-inset-bottom))}body.sup main{padding-bottom:0}.sup .fijo{bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}body.sup:has(.fijo) #toast{bottom:calc(84px + env(safe-area-inset-bottom))}body:has(#fin-si) #toast{display:none}
 #net{color:var(--soft);font-size:15px;margin:0 0 12px}
 #llave{padding:26px 0}#llave p{font-size:18px;margin:0 0 14px}#llave .go{width:100%;margin-top:12px}
 .ph{flex:none;width:44px;height:44px;padding:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
@@ -158,7 +158,7 @@ h2,h3{color:var(--ink)}h2{top:var(--cab,0px);font-size:19px}.sup h2{font-size:19
 {
 /* La página no contiene datos: los lee y guarda en una planilla de Google mediante un script (google/Codigo.gs).
    items/<pid> {name,sec,desc,basic,gone}: productos; sec '' = falta elegir la sección. marks/<casa>__<pid> {place,pid,st,buy,qty,note,at}: st need = en Comprar; have con buy = comprado.
-   places/<id> {name,kind:casa|activo|viaje,order}. lists/<id> {place,name,order} y wishes/<id> {list,name,qty,note,at}: especiales de un destino, por tienda. Modelos de compra: lists con place '~modelo' y wishes con id m~<lista>~<pid> {list,name,qty}. menu/<casa>__<pid> {place,pid,name,sec,ref,title,at,until}: ideas del menú. */
+   places/<id> {name,kind:casa|activo|viaje,order}. lists/<id> {place,name,order} y wishes/<id> {list,name,qty,note,at}: especiales de un destino, por tienda. Modelos de compra: lists con place '~modelo' y wishes con id m~<lista>~<pid> {list,name,qty}. Historial de compras: wishes con id h~<fin de la compra, ms>~<pid> {list:'~'+lugar,name,qty,note,done:true,at: cuándo se marcó}; solo se escribe. menu/<casa>__<pid> {place,pid,name,sec,ref,title,at,until}: ideas del menú. */
 const API='https://script.google.com/macros/s/AKfycby7c-CEGJV5OiPPHRFD2J5BCqilYo1FxHftSAmkvBG1Xd2M8vvPlCI-kpZc1xnIDnTR/exec';
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const SECS=[['verduleria','Verdulería'],['carniceria','Carnicería y pescadería'],['fiambres','Fiambres'],['lacteos','Lácteos y huevos'],['congelados','Congelados'],['almacen','Almacén'],['panaderia','Panadería'],['bebidas','Bebidas'],['limpieza','Limpieza'],['ropa','Lavado de ropa'],['papel','Papel y descartables'],['higiene','Higiene personal'],['botiquin','Botiquín'],['ferreteria','Pilas y ferretería'],['jardin','Parrilla y jardín'],['otros','Otros']];
@@ -167,7 +167,7 @@ const WORDS=[['bebidas','cerveza sin-alcohol'],['congelados','congelado congelad
 const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const key=s=>fold(s).split(/[^a-z0-9]+/).filter(Boolean).map(w=>w.length>3?w.replace(/s$/,'').replace(/e$/,''):w).join('-');
 const guess=n=>{const k='-'+key(n)+'-';for(const [sec,ws] of WORDS)for(const w of ws.split(' '))if(k.includes('-'+key(w)+'-'))return sec;return''};
-const HALF=432e5,S=Object.fromEntries(['places','items','marks','lists','wishes','menu','menus'].map(c=>[c,new Map])),seen=new Set,draft={};
+const SEMANA=6048e5,S=Object.fromEntries(['places','items','marks','lists','wishes','menu','menus'].map(c=>[c,new Map])),seen=new Set,draft={};
 let loaded=false,tab='',ed=null,last='',undoOps=null,tt=0,raf=0,must=false,shown='';
 try{tab=localStorage.tab4||''}catch{}
 let lugar='';try{lugar=localStorage.lugar4||''}catch{}
@@ -188,9 +188,9 @@ const raw=i=>{if(sp(i)){const w=S.wishes.get(sp(i)),l=w&&S.lists.get(w.list);ret
   const m=menu()?.items?.[i];return S.items.get(i)||(m?{name:m.name,sec:m.sec,desc:'',basic:false}:null)};
 const put=(i,p)=>sp(i)?['wishes/'+sp(i),{...S.wishes.get(sp(i)),name:p.name,note:p.desc,foto:p.foto||''}]:['items/'+i,p];
 const P=i=>{const p=raw(i);return p&&!p.gone?p:null};
-const pids=()=>[...new Set([...S.items.keys(),...Object.keys(menu()?.items||{}),...[...S.wishes.keys()].filter(k=>!k.startsWith('m~')).map(k=>'w~'+k)])];
+const pids=()=>[...new Set([...S.items.keys(),...Object.keys(menu()?.items||{}),...[...S.wishes.keys()].filter(k=>!/^[mh]~/.test(k)).map(k=>'w~'+k)])];
 const ids=()=>pids().filter(P);
-const M=(i,h=tab)=>S.marks.get(mid(i,h)),need=(i,h=tab)=>M(i,h)?.st==='need',bought=i=>{const m=M(i);return!!m&&m.st==='have'&&m.buy&&Date.now()-m.at<HALF};
+const M=(i,h=tab)=>S.marks.get(mid(i,h)),need=(i,h=tab)=>M(i,h)?.st==='need',bought=i=>{const m=M(i);return!!m&&m.st==='have'&&m.buy&&Date.now()-m.at<SEMANA};
 const secOf=i=>{const s=P(i).sec;return!s||s==='esp'||SECS.some(x=>x[0]===s)?s:'otros'};
 const inSec=(x,s)=>x.filter(i=>secOf(i)===s).sort((a,b)=>P(a).name.localeCompare(P(b).name,'es'));
 
@@ -338,12 +338,17 @@ async function prender(){if(!sup||luz||document.hidden||!navigator.wakeLock)retu
 function modoSuper(v){sup=v;try{v?localStorage.sup4=Date.now():localStorage.removeItem('sup4')}catch{}if(v)prender();else{luz?.release().catch(()=>{});luz=null}}
 addEventListener('visibilitychange',prender);
 $('n-s').onclick=()=>{commit();ed=null;limpiar='';last='';grande='';modoSuper(true);must=true;draw();scrollTo(0,0)};
+// Terminar la compra: anota lo comprado en el historial y deja los pendientes en la lista.
+const vFin=()=>{const n=ids().filter(bought).length,q=ids().filter(i=>need(i)).length,h=esc(S.places.get(tab).name);return n?`<div class="fijo">${conf==='fin'?`<p role="alert">¿Seguro que querés terminar la compra de ${h}? ${n===1?'Se guarda <b>1 producto comprado</b>':`Se guardan <b>${n} productos comprados</b>`} en el historial.${q?` ${q===1?'El pendiente queda':`Los ${q} pendientes quedan`} en la lista.`:''}</p><button class="go" id="fin-si" data-act="finsi">Sí, terminar la compra</button><button class="line" id="fin-no" data-act="cno">Seguir comprando</button>`:`<button class="go" id="fin" data-act="fin">Terminar la compra (${n})</button>`}</div>`:''};
+function terminar(){const x=ids().filter(bought),q=ids().filter(i=>need(i)).length,t=Date.now();if(!x.length)return draw();
+  ed=null;last='';modoSuper(false);grande='';
+  save(x.flatMap(i=>{const m=M(i);return[['wishes/h~'+t+'~'+i,{list:'~'+tab,name:P(i).name,qty:m.qty||'',note:m.note||'',done:true,at:m.at}],['marks/'+mid(i),{...m,buy:false}]]}),`Compra guardada: ${cuantos(x.length)}.${q?` ${q===1?'Queda 1 pendiente':`Quedan ${q} pendientes`}.`:''}`);scrollTo(0,0)}
 function vSuper(){const n=ids().filter(i=>need(i)),b=ids().filter(bought);
   const fila=i=>{const p=P(i),m=M(i),k='s-'+i;return`<li><div class="srow"><button class="sbuy" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name+(m.qty?', '+m.qty:''))}"><i></i><span>${esc(p.name)}${sub(p,m.note).filter(Boolean).map(t=>`<small>${esc(t)}</small>`).join('')}</span>${m.qty?`<b>${esc(m.qty)}</b>`:''}</button>${mini(k,p)}</div>${grande===k&&F.get(p.foto)?`<button class="big" data-foto="${esc(k)}" aria-label="Achicar foto"><img src="${F.get(p.foto)}" alt="${esc('Foto de '+p.name)}"></button>`:''}</li>`};
   const sin=n.filter(i=>!secOf(i));
   return`<div class="sbar"><b>${esc(S.places.get(tab).name)}: ${n.length===1?'falta 1':n.length?'faltan '+n.length:'listo'}</b><button data-act="salir">Salir</button></div>`
   +(n.length?secs(n,fila)+(sin.length?`<h2>Sin sección</h2><ul>${sin.map(fila).join('')}</ul>`:''):'<p class="empty">Ya compraste todo.</p>')
-  +(b.length?`<details class="blk" id="x-sup"${seen.has('x-sup')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')}
+  +(b.length?`<details class="blk" id="x-sup"${seen.has('x-sup')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')+vFin()}
 // Modelos: compras armadas que se suman a cualquier lista.
 let mo=null;
 const modelos=()=>listsOf('~modelo'),mid2=(m,i)=>'wishes/m~'+m+'~'+i;
@@ -476,7 +481,7 @@ function vCasa(){const h=S.places.get(tab),n=ids().filter(i=>need(i)),b=ids().fi
   +(b.length?`<details class="blk" id="x-done"${seen.has('x-done')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')
   +(h.kind==='activo'?`<details class="blk" id="x-esp"${seen.has('x-esp')?'':' open'}><summary>Especiales de ${esc(h.name)}</summary>${vEsp(tab)}</details>`:'')
   +(n.length||b.length?`<div class="acts end">${n.length?'<button class="line" data-act="wa">Enviar por WhatsApp</button><button class="line" data-act="copy">Copiar para Notas</button>':''}<button class="line" data-act="mguardar">Guardar como modelo</button>${n.length?'<button class="line" data-act="all">Ya compré todo</button>':''}</div>`:'')
-  +(n.length||b.length?`<div class="wipe" id="wipe">${limpiar===tab?`<p role="alert"><b>Se va a eliminar todo el contenido de la lista de ${esc(h.name)}</b>, lo pendiente y lo comprado. No se puede revertir.</p><button class="go si" id="wipe-si" data-act="wipesi">Sí, eliminar todo</button><button class="line" id="wipe-no" data-act="wipeno">Cancelar</button>`:`<button class="line no" id="wipe-b" data-act="wipe">Limpiar la lista de ${esc(h.name)}</button>`}</div>`:'')}
+  +(n.length||b.length?`<div class="wipe" id="wipe">${limpiar===tab?`<p role="alert"><b>Se va a eliminar todo el contenido de la lista de ${esc(h.name)}</b>, lo pendiente y lo comprado. No se puede revertir.${b.length?' Lo comprado no se guarda en el historial.':''}</p><button class="go si" id="wipe-si" data-act="wipesi">Sí, eliminar todo</button><button class="line" id="wipe-no" data-act="wipeno">Cancelar</button>`:`<button class="line no" id="wipe-b" data-act="wipe">Limpiar la lista de ${esc(h.name)}</button>`}</div>`:'')+(limpiar===tab?'':vFin())}
 // En Productos, el campo de arriba busca por nombre, marca o detalle, y ofrece agregar lo que no está.
 const buscado=()=>tab==='basicos'?$('new').value.trim():'';
 const hallar=q=>{const w=fold(q).split(/\s+/).filter(Boolean);return ids().filter(i=>{const p=P(i),t=fold(p.name+' '+p.desc);return p.basic&&w.every(x=>t.includes(x))})};
@@ -521,7 +526,7 @@ function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
   const H=homes();if(!H.length)return note('Todavía no hay casas cargadas.');
   if(!OTRAS.some(o=>o[0]===tab)&&!H.some(h=>h.id===tab))tab=H[0].id;
   const f=document.activeElement?.id;
-  const casa=S.places.has(tab);if(casa)lugar=tab;if(!casa)pl=mo=null;const panel=!!(pl||mo);if(!H.some(h=>h.id===lugar))lugar=H[0].id;$('tabs').hidden=!casa;$('n-s').hidden=!casa||panel||!ids().some(i=>need(i));$('n-ok').className=ed||limpiar?'line':'go';$('bar').hidden=false;if(!casa&&sup)modoSuper(false);document.body.classList.toggle('sup',sup);$('add').hidden=!casa&&tab!=='basicos'||panel;$('extra').hidden=!casa||panel;$('view').className=tab==='basicos'&&H.length>2?'tres':'';
+  const casa=S.places.has(tab);if(casa)lugar=tab;if(!casa)pl=mo=null;const panel=!!(pl||mo);if(!H.some(h=>h.id===lugar))lugar=H[0].id;$('tabs').hidden=!casa;$('n-s').hidden=!casa||panel||!ids().some(i=>need(i));$('n-ok').className=ed||limpiar||casa&&ids().some(bought)?'line':'go';$('bar').hidden=false;if(!casa&&sup)modoSuper(false);document.body.classList.toggle('sup',sup);$('add').hidden=!casa&&tab!=='basicos'||panel;$('extra').hidden=!casa||panel;$('view').className=tab==='basicos'&&H.length>2?'tres':'';
   const bot=(id,name,n)=>`<button id="t-${esc(id)}" data-tab="${esc(id)}"${id===tab?' aria-current="page" aria-pressed="true"':''}>${esc(name)}${n?` <b>${n}</b>`:''}</button>`;
   set($('tabs'),H.map(h=>bot(h.id,h.name,ids().filter(i=>need(i,h.id)).length)).join(''));
   set($('bar'),[['comprar','Comprar'],...OTRAS].map(([id,n])=>`<button id="t-${id}" data-tab="${id==='comprar'?esc(lugar):id}"${(casa?'comprar':tab)===id?' aria-current="page"':''}>${ICO[id]}${n}</button>`).join(''));
@@ -574,6 +579,8 @@ $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit
   if(act==='ok')return shut();
   commit();
   if(d.sec!==undefined){const p=P(i);last=i;return save([['items/'+i,{...p,sec:d.sec}]],`${p.name}: ${SECS.find(s=>s[0]===d.sec)[1]}`)}
+  if(act==='fin'){conf=act;ed=null;return draw()}
+  if(act==='finsi')return terminar();
   if(act==='salir'){modoSuper(false);grande='';scrollTo(0,0);return draw()}
   // Al marcar, la fila siguiente sube bajo el dedo: se ignora un segundo toque inmediato.
   if(d.buy&&sup){if(Date.now()-toque<450)return;toque=Date.now()}
