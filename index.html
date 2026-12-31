@@ -37,6 +37,7 @@ main{padding-block:18px 110px}
 #add{display:flex;gap:8px}
 input,select{width:100%;height:50px;border:1px solid var(--soft);border-radius:8px;background:var(--bg);padding:0 12px}
 .go{flex:none;background:var(--acc);color:var(--on);min-height:50px}
+.tipb{display:flex;align-items:center;gap:12px;margin-top:10px}.tipb .tip{flex:1;margin:0}.tipb .line{flex:none}
 .tip{color:var(--soft);font-size:15px;margin:10px 0 0}
 .menu{background:var(--band);border-radius:10px;padding:14px;margin-top:16px}
 .menu p{margin:0 0 10px}
@@ -44,6 +45,7 @@ h2{font-size:21px;font-weight:700;color:var(--acc);background:var(--band);margin
 h3{font-size:18px;font-weight:700;color:var(--acc);margin:18px 0 0}
 ul{list-style:none;margin:0;padding:0}
 li{border-bottom:1px solid var(--line)}
+li[data-del]{position:relative;touch-action:pan-y}li:has(>.borrar){overflow:hidden}.borrar{position:absolute;top:0;right:0;width:104px;border-radius:0;border:0;color:#fff;background:#a3302a;font-weight:600;transform:translateX(calc(104px + var(--x,0px)));transition:transform .18s}li.mueve>*{transition:none!important}
 .row{display:flex;align-items:center;gap:6px;min-height:56px}
 .nm{flex:1;text-align:start;padding:8px 0;font-size:17px;font-weight:400;overflow-wrap:anywhere}
 .nm span,.nm small{color:var(--soft)}.nm small{display:block;font-size:15px}
@@ -347,11 +349,11 @@ function terminar(){const x=ids().filter(bought),q=ids().filter(i=>need(i)).leng
   ed=null;last='';modoSuper(false);grande='';
   save(x.flatMap(i=>{const m=M(i);return[['wishes/h~'+t+'~'+i,{list:'~'+tab,name:P(i).name,qty:m.qty||'',note:m.note||'',done:true,at:m.at}],['marks/'+mid(i),{...m,buy:false}]]}),`Compra guardada: ${cuantos(x.length)}.${q?` ${q===1?'Queda 1 pendiente':`Quedan ${q} pendientes`}.`:''}`);scrollTo(0,0)}
 function vSuper(){const n=ids().filter(i=>need(i)),b=ids().filter(bought);
-  const fila=i=>{const p=P(i),m=M(i),k='s-'+i;return`<li><div class="srow"><button class="sbuy" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name+(m.qty?', '+m.qty:''))}"><i></i><span>${esc(p.name)}${sub(p,m.note).filter(Boolean).map(t=>`<small>${esc(t)}</small>`).join('')}</span>${m.qty?`<b>${esc(m.qty)}</b>`:''}</button>${mini(k,p)}</div>${grande===k&&F.get(p.foto)?`<button class="big" data-foto="${esc(k)}" aria-label="Achicar foto"><img src="${F.get(p.foto)}" alt="${esc('Foto de '+p.name)}"></button>`:''}</li>`};
+  const fila=i=>{const p=P(i),m=M(i),k='s-'+i;return`<li data-del="${esc(k)}"><div class="srow"><button class="sbuy" id="k-${esc(i)}" data-buy="${esc(i)}" aria-label="${esc('Comprado: '+p.name+(m.qty?', '+m.qty:''))}"><i></i><span>${esc(p.name)}${sub(p,m.note).filter(Boolean).map(t=>`<small>${esc(t)}</small>`).join('')}</span>${m.qty?`<b>${esc(m.qty)}</b>`:''}</button>${mini(k,p)}</div>${grande===k&&F.get(p.foto)?`<button class="big" data-foto="${esc(k)}" aria-label="Achicar foto"><img src="${F.get(p.foto)}" alt="${esc('Foto de '+p.name)}"></button>`:''}</li>`};
   const sin=n.filter(i=>!secOf(i));
   return`<div class="sbar"><b>${esc(S.places.get(tab).name)}: ${n.length===1?'falta 1':n.length?'faltan '+n.length:'listo'}</b><button data-act="salir">Salir</button></div>`
   +(n.length?secs(n,fila)+(sin.length?`<h2>Sin sección</h2><ul>${sin.map(fila).join('')}</ul>`:''):'<p class="empty">Ya compraste todo.</p>')+vFin()
-  +(b.length?`<details class="blk" id="x-sup"${seen.has('x-sup')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')}
+  +(b.length?`<details class="blk" id="x-sup"${seen.has('x-sup')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done" data-del="k-${esc(i)}"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')}
 // Modelos: compras armadas que se suman a cualquier lista.
 let mo=null;
 const modelos=()=>listsOf('~modelo'),mid2=(m,i)=>'wishes/m~'+m+'~'+i;
@@ -375,12 +377,12 @@ function vModelos(){const to=S.places.get(tab).name,m=mo.id&&S.lists.get(mo.id);
     +(n?`<div class="fijo">${ig?`<p>Ya existe “${esc(ig.name)}”. Se va a reemplazar.</p>`:''}<button class="go" data-act="mguardarsi">${ig?'Reemplazar modelo':'Guardar modelo'} (${n})</button></div>`:'')}
   if(mo.v==='editar'){const x=deModelo(mo.id),en=new Set(x.map(e=>e[0]));
     return`<label class="a" for="mo-t">Nombre del modelo</label><input id="mo-t" data-mt="1" maxlength="60" autocomplete="off" value="${esc(m.name)}">`
-    +(x.length?porSec(x,([i,q])=>`<li><div class="row"><span class="nm">${esc(P(i).name)}</span><input class="qty" id="mz-${esc(i)}" data-mz="${esc(i)}" maxlength="40" autocomplete="off" placeholder="Cant." value="${esc(q)}" aria-label="${esc('Cantidad de '+P(i).name)}"><button class="quita" id="mx-${esc(i)}" data-mx="${esc(i)}" aria-label="${esc('Quitar '+P(i).name)}">×</button></div></li>`):'<p class="empty">Este modelo está vacío. Sumá productos acá abajo.</p>')
+    +(x.length?porSec(x,([i,q])=>`<li data-del="m-${esc(i)}"><div class="row"><span class="nm">${esc(P(i).name)}</span><input class="qty" id="mz-${esc(i)}" data-mz="${esc(i)}" maxlength="40" autocomplete="off" placeholder="Cant." value="${esc(q)}" aria-label="${esc('Cantidad de '+P(i).name)}"><button class="quita" id="mx-${esc(i)}" data-mx="${esc(i)}" aria-label="${esc('Quitar '+P(i).name)}">×</button></div></li>`):'<p class="empty">Este modelo está vacío. Sumá productos acá abajo.</p>')
     +campo('w-mas','mas','Agregar productos al modelo','Agregar',300)
     +`<details class="blk" id="x-elegir"${seen.has('x-elegir')?'':' open'}><summary>Elegir de Productos</summary>${porSec(ids().filter(i=>P(i).basic).map(i=>[i]),([i])=>`<li><label class="row"><input type="checkbox" id="mp-${esc(i)}" data-mp="${esc(i)}"${en.has(i)?' checked':''}><span class="nm">${esc(P(i).name)}</span></label></li>`)}</details>`
     +`${conf==='mborrar'?`<div class="wipe" role="alert"><p>¿Seguro que querés eliminar el modelo <b>${esc(m.name)}</b>, con ${cuantos(x.length)}? Lo que ya está en tus listas no cambia.</p><button class="go si" id="mb-si" data-act="mborrarsi">Sí, eliminar</button><button class="line" id="mb-no" data-act="cno">Cancelar</button></div>`:`<div class="acts end"><button class="line no" data-act="mborrar">Eliminar modelo</button></div><div class="fijo"><button class="go" data-act="mlista">Listo</button></div>`}`}
   const x=deModelo(mo.id),n=marcados().length;
-  return`<h3>${esc(m.name)}</h3><p class="tip">Desmarcá lo que ya tienen en ${esc(to)}.</p>`+(x.length?porSec(x,marca):'<p class="empty">Este modelo está vacío. Editalo con el lápiz.</p>')
+  return`<h3>${esc(m.name)}</h3><div class="tipb"><p class="tip">Desmarcá lo que ya tienen en ${esc(to)}.</p>${x.some(([i])=>!need(i))?`<button class="line" id="mo-todo" data-act="${n?'monada':'motodo'}">${n?'Desmarcar todo':'Marcar todo'}</button>`:''}</div>`+(x.length?porSec(x,marca):'<p class="empty">Este modelo está vacío. Editalo con el lápiz.</p>')
   +`<div class="acts end"><button class="line" data-act="mlista">Volver a Modelos</button></div>`+(n?sumarA(n,tab,'modelo'):'')}
 const abrirMod=v=>{commit();ed=null;limpiar='';conf='';last='';mo={no:new Set,q:new Map,...v};if(v.v==='guardar')delete draft['mo-n'];must=true;draw();scrollTo(0,0)};
 $('n-m').onclick=()=>abrirMod({v:'lista'});
@@ -390,6 +392,7 @@ function clicMod(d,act){
   else if(d.mx)save([[mid2(mo.id,d.mx),null]],P(d.mx).name+': quitado del modelo');
   else if(act==='mno'){mo=null;draw();scrollTo(0,0)}
   else if(act==='mlista')abrirMod({v:'lista'});
+  else if(act==='monada'||act==='motodo'){for(const [i] of deModelo(mo.id))act==='monada'?mo.no.add(i):mo.no.delete(i);draw()}
   else if(act==='mguardar')abrirMod({v:'guardar'});
   else if(act==='mguardarsi'){const n=nombreMod();if(!n){toast('Poné un nombre para el modelo.');draw();return $('mo-n').focus()}
     const ig=igualMod(),m=ig?.id||rnd(),x=marcados(),va=new Set(x.map(e=>mid2(m,e[0]))),ops=ig?[...S.wishes].filter(([k,w])=>w.list===m&&!va.has('wishes/'+k)).map(([k])=>['wishes/'+k,null]):[['lists/'+m,{place:'~modelo',name:n,order:Date.now()}]];
@@ -463,7 +466,7 @@ const nm=(t,i,n,subs)=>`<button class="nm" id="n-${t}-${esc(i)}" data-ed="${t}" 
 let grande='';
 const mini=(k,o)=>F.get(o.foto)?`<button class="ph" id="h-${k}" data-foto="${esc(k)}" aria-expanded="${grande===k}" aria-label="${esc('Ver foto de '+o.name)}"><img src="${F.get(o.foto)}" alt=""></button>`:'';
 const foto=o=>ver<2?'':`<div class="fo"><button class="line" data-act="fsacar">${o.foto?'Cambiar foto':'Sacar o elegir foto'}</button><button class="line" data-act="fpegar">Pegar foto</button>${o.foto?'<button class="line" data-act="fquitar">Quitar foto</button>':''}</div>`;
-const li=(on,inner,form,k,o)=>`<li${on?' class="op"':''}><div class="row">${inner}</div>${k&&grande===k&&F.get(o.foto)?`<button class="big" data-foto="${esc(k)}" aria-label="Achicar foto"><img src="${F.get(o.foto)}" alt="${esc('Foto de '+o.name)}"></button>`:''}${on?`<div class="edit" id="edit">${form()}<button class="go" data-act="ok">Listo</button></div>`:''}</li>`;
+const li=(on,inner,form,k,o)=>`<li${on?' class="op"':` data-del="${esc(k)}"`}><div class="row">${inner}</div>${k&&grande===k&&F.get(o.foto)?`<button class="big" data-foto="${esc(k)}" aria-label="Achicar foto"><img src="${F.get(o.foto)}" alt="${esc('Foto de '+o.name)}"></button>`:''}${on?`<div class="edit" id="edit">${form()}<button class="go" data-act="ok">Listo</button></div>`:''}</li>`;
 const fld=(id,l,v,ph='',max=140)=>`<label>${l}<input id="${id}" maxlength="${max}" autocomplete="off" placeholder="${esc(ph)}" value="${esc(v)}"></label>`;
 const secSel=i=>`<label>Sección<select id="f-sec">${secOf(i)?'':'<option value="">Elegir</option>'}${SECS.map(([v,l])=>`<option value="${v}"${v===secOf(i)?' selected':''}>${l}</option>`).join('')}</select></label>`;
 const qf=(k,i,v,n,ph='Cant.')=>`<input class="qty" id="q-${k}-${esc(i)}" data-qty="${k}" data-i="${esc(i)}" maxlength="40" autocomplete="off" placeholder="${esc(ph)}" value="${esc(v)}" aria-label="${esc('Cantidad de '+n)}">`;
@@ -479,9 +482,9 @@ const secs=(x,row)=>secx(tab).map(([s,l])=>{const y=inSec(x,s);return y.length?`
 const top=(x,row)=>x.includes(last)&&secOf(last)?`<ul class="last">${row(last)}</ul>`:'';
 function vCasa(){const h=S.places.get(tab),n=ids().filter(i=>need(i)),b=ids().filter(bought);
   return ask(n)+top(n,R.c)
-  +(n.length?'<p class="tip">Tocá el círculo cuando lo compres. El lápiz es para cambiar el nombre, la marca o el comentario.</p>':`<p class="empty">No falta nada en ${esc(h.name)}. Cuando algo se acabe, sumalo desde Productos.</p>`)
+  +(n.length?'<p class="tip">Tocá el círculo cuando lo compres. Deslizá a la izquierda para borrar. El lápiz es para cambiar el nombre, la marca o el comentario.</p>':`<p class="empty">No falta nada en ${esc(h.name)}. Cuando algo se acabe, sumalo desde Productos.</p>`)
   +secs(n.filter(i=>i!==last),R.c)+(limpiar===tab?'':vFin())
-  +(b.length?`<details class="blk" id="x-done"${seen.has('x-done')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')
+  +(b.length?`<details class="blk" id="x-done"${seen.has('x-done')?'':' open'}><summary>Comprado (${b.length})</summary><ul>${b.map(i=>`<li class="done" data-del="k-${esc(i)}"><div class="row"><button class="tick" id="k-${esc(i)}" data-back="${esc(i)}" aria-label="${esc('Volver a Comprar: '+P(i).name)}">${tick}</button><span class="nm">${esc(P(i).name)}</span></div></li>`).join('')}</ul></details>`:'')
   +(h.kind==='activo'?`<details class="blk" id="x-esp"${seen.has('x-esp')?'':' open'}><summary>Especiales de ${esc(h.name)}</summary>${vEsp(tab)}</details>`:'')
   +(n.length||b.length?`<div class="acts end">${n.length?'<button class="line" data-act="wa">Enviar por WhatsApp</button><button class="line" data-act="copy">Copiar para Notas</button>':''}<button class="line" data-act="mguardar">Guardar como modelo</button>${n.length?'<button class="line" data-act="all">Ya compré todo</button>':''}</div>`:'')
   +(n.length||b.length?`<div class="wipe" id="wipe">${limpiar===tab?`<p role="alert"><b>Se va a eliminar todo el contenido de la lista de ${esc(h.name)}</b>, lo pendiente y lo comprado. No se puede revertir.${b.length?' Lo comprado no se guarda en el historial.':''}</p><button class="go si" id="wipe-si" data-act="wipesi">Sí, eliminar todo</button><button class="line" id="wipe-no" data-act="wipeno">Cancelar</button>`:`<button class="line no" id="wipe-b" data-act="wipe">Limpiar la lista de ${esc(h.name)}</button>`}</div>`:'')}
@@ -537,7 +540,7 @@ function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
   $('new').placeholder=casa?`Agregar a ${S.places.get(tab).name}`:'Buscar o agregar';$('new').enterKeyHint=casa?'done':'search';$('n-ok').hidden=!casa;$('n-x').hidden=casa||!$('new').value;
   const h=sup?vSuper():mo?vModelos():pl?vPegar():casa?vCasa():{basicos:vBas,menu:vMenu,viajes:vViajes}[tab]();
   // Con must se redibuja aunque el texto sea igual, para borrar lo escrito a medias en un campo ya enviado.
-  if(h!==shown||must){shown=h;$('view').innerHTML=h;
+  if(h!==shown||must){shown=h;$('view').innerHTML=h;abrir();
     if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true})}
   must=false})}
 function commit(){if(!ed||!$('edit'))return;const {t,i}=ed,v=k=>$('f-'+k)?.value.trim(),ops=[];
@@ -576,11 +579,29 @@ $('view').addEventListener('submit',e=>{e.preventDefault();const f=e.target,inp=
   const x=parse(txt),ops=[];let l=S.wishes.get(sp(espDe(t).at(-1)||''))?.list||listsOf(t)[0]?.id;if(!l){l=rnd();ops.push(['lists/'+l,{place:t,name:'',order:1}])}
   const n=S.lists.get(l)?.name;x.forEach((o,k)=>ops.push(['wishes/'+rnd(),{list:l,name:o.name,qty:o.qty,note:'',done:false,at:Date.now()+k}]));
   save(ops,`${x.length===1?x[0].name:x.length+' productos'}: en Especiales de ${S.places.get(t).name}${n?', '+n:''}`)});
+// Deslizar un ítem hacia la izquierda muestra "Borrar". Ese segundo toque es la confirmación; tocar en otro lado lo cierra.
+let desl='',sw=null;const ANCHO=104;
+const mover=(li,x)=>{let b=li.querySelector('.borrar');if(!b){b=document.createElement('button');b.className='borrar';b.textContent='Borrar';b.dataset.borrar=li.dataset.del;b.style.height=li.firstElementChild.offsetHeight+'px';li.append(b)}li.style.setProperty('--x',x+'px')};
+const abrir=()=>{let hay=false;for(const li of document.querySelectorAll('#view li[data-del]')){if(desl&&!hay&&li.dataset.del===desl){hay=true;mover(li,-ANCHO)}else if(li.querySelector('.borrar')){li.style.removeProperty('--x');li.querySelector('.borrar').remove()}}if(!hay)desl=''};
+$('view').addEventListener('touchstart',e=>{const li=e.target.closest('li[data-del]');sw=li&&e.touches.length===1&&!e.target.closest('.borrar')&&e.target!==document.activeElement?{li,x:e.touches[0].clientX,y:e.touches[0].clientY,base:li.dataset.del===desl?-ANCHO:0,on:false,d:0}:null},{passive:true});
+$('view').addEventListener('touchmove',e=>{if(!sw)return;const dx=e.touches[0].clientX-sw.x,dy=e.touches[0].clientY-sw.y;
+  if(!sw.on){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx))return sw=null;if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.5||!sw.base&&dx>0)return;
+    sw.on=true;y0=null;if(desl!==sw.li.dataset.del){desl='';abrir()}sw.li.classList.add('mueve')}
+  if(e.cancelable)e.preventDefault();sw.d=Math.max(-ANCHO-24,Math.min(0,sw.base+dx));mover(sw.li,sw.d)},{passive:false});
+const solto=e=>{if(!sw)return;const {li,on,d}=sw;sw=null;if(!on)return;li.classList.remove('mueve');desl=e.type==='touchend'&&d<-ANCHO/2?li.dataset.del:'';abrir()};
+$('view').addEventListener('touchend',solto);$('view').addEventListener('touchcancel',solto);
+document.addEventListener('click',e=>{if(!desl||e.target.closest('.borrar'))return;desl='';abrir();if(e.target.closest('#view')){e.stopPropagation();e.preventDefault()}},true);
+function borrar(k){const t=k[0],i=k.slice(2),p=P(i);desl='';if(!p)return draw();if(last===i)last='';
+  if(t==='m')return save([[mid2(mo.id,i),null]],p.name+': quitado del modelo');
+  if(t==='b'||t==='e')return save(sacar(i),p.name+': eliminado');
+  save([['marks/'+mid(i),null]],p.name+': sacado de Comprar')}
+const sacar=c=>{const p=P(c);return[sp(c)?['wishes/'+sp(c),null]:['items/'+c,{...p,basic:false,gone:true}],...[...S.marks].filter(([,m])=>m.pid===c).map(([k])=>['marks/'+k,null])]};
 $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit'&&b.closest('form'))return;const d=b.dataset,{i,act}=d,seguro=limpiar;conf='';limpiar='';
   must=true;
   if(d.ed){const same=isEd(d.ed,i);commit();ed=same?null:{t:d.ed,i};if(same)last='';draw();if(!same)setTimeout(()=>($('f-note')||$('f-name'))?.focus({preventScroll:true}),80);return}
   if(act==='ok')return shut();
   commit();
+  if(d.borrar){ed=null;return borrar(d.borrar)}
   if(d.sec!==undefined){const p=P(i);last=i;return save([['items/'+i,{...p,sec:d.sec}]],`${p.name}: ${SECS.find(s=>s[0]===d.sec)[1]}`)}
   if(act==='fin'){if(sup&&Date.now()-toque<450)return;conf=act;ed=null;draw();return setTimeout(()=>document.querySelector('.fin')?.scrollIntoView({block:'center'}),80)}
   if(act==='finsi')return terminar();
@@ -616,7 +637,7 @@ $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.type==='submit
   if(act==='wipe'){ed=null;limpiar=tab;draw();return setTimeout(()=>$('wipe')?.scrollIntoView({block:'center'}),80)}
   if(act==='wipesi'){if(seguro!==tab)return draw();ed=null;last='';save([...S.marks].filter(([,m])=>m.place===tab).map(([k])=>['marks/'+k,null]));return toast('Lista de '+S.places.get(tab).name+' vacía')}
   if(act==='off'){ed=null;last='';return save([['marks/'+mid(c),null]],P(c).name+': sacado de Comprar')}
-  if(act==='gone'){ed=null;last='';const p=P(c);return save([sp(c)?['wishes/'+sp(c),null]:['items/'+c,{...p,basic:false,gone:true}],...[...S.marks].filter(([,m])=>m.pid===c).map(([k])=>['marks/'+k,null])],p.name+': eliminado')}
+  if(act==='gone'){ed=null;last='';const p=P(c);return save(sacar(c),p.name+': eliminado')}
   if(act==='sumar'){sumar=true;return $('add').requestSubmit()}
   if(act==='copy'||act==='wa'){const n=ids().filter(i=>need(i)),g=[...secx(tab),['','Sin sección']].map(([s,l])=>[l.toLocaleUpperCase('es'),inSec(n,s).map(i=>{const p=P(i),m=M(i);return line(p.name,m.qty,[...sub(p),m.note])})]).filter(x=>x[1].length);
     act==='wa'?whatsapp(g):copy(g)}
